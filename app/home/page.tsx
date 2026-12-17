@@ -6,11 +6,18 @@ import { Faq } from '@/components/home/faq';
 import { Sliders } from 'lucide-react';
 import { BannerSlider } from '@/components/home/slider';
 import { PromoBanner } from '@/components/home/banners';
+import { StatsCounter } from "@/components/home/stats-counter";
+import { TrustedMarquee } from "@/components/home/trusted-marquee";
+import { BrowseCategories } from '@/components/home/browse-categories';
+
 
 const home = () => {
   return (
     <div>
      <Hero></Hero>
+     <StatsCounter></StatsCounter>
+     <TrustedMarquee></TrustedMarquee>
+     <BrowseCategories />
      {/* <BannerSlider></BannerSlider> */}
      {/* <FadeIn children={undefined}></FadeIn>  */}
      <Faq></Faq>
