@@ -1,0 +1,3 @@
+import { Building2 } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+export default function DepartmentsPage() { return <div className="space-y-6"><h1 className="text-2xl font-bold">Departments</h1><Card><CardHeader><CardTitle>Department structure</CardTitle><CardDescription>Organization-specific departments</CardDescription></CardHeader><CardContent><div className="grid min-h-64 place-items-center"><div className="text-center"><Building2 className="mx-auto h-8 w-8 text-muted-foreground"/><p className="mt-3 text-sm text-muted-foreground">Department API contract unavailable</p></div></div></CardContent></Card></div>; }

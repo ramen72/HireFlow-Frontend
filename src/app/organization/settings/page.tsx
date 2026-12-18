@@ -1,0 +1,2 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+export default function OrganizationSettingsPage() { return <div className="space-y-6"><h1 className="text-2xl font-bold">Organization settings</h1><Card><CardHeader><CardTitle>Organization profile</CardTitle></CardHeader><CardContent><p className="text-sm text-muted-foreground">No organization settings endpoints are documented in the current backend contract.</p></CardContent></Card></div>; }

@@ -1,0 +1,3 @@
+import { UserRound } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+export default function MembersPage() { return <div className="space-y-6"><h1 className="text-2xl font-bold">Members</h1><Card><CardHeader><CardTitle>Organization members</CardTitle><CardDescription>Invitations and role assignments</CardDescription></CardHeader><CardContent><div className="grid min-h-64 place-items-center"><div className="text-center"><UserRound className="mx-auto h-8 w-8 text-muted-foreground"/><p className="mt-3 text-sm text-muted-foreground">Member API contract unavailable</p></div></div></CardContent></Card></div>; }

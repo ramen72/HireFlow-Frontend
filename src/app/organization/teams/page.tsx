@@ -1,0 +1,3 @@
+import { Users } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+export default function TeamsPage() { return <div className="space-y-6"><h1 className="text-2xl font-bold">Recruitment teams</h1><Card><CardHeader><CardTitle>Teams</CardTitle><CardDescription>Organization-specific recruitment teams</CardDescription></CardHeader><CardContent><div className="grid min-h-64 place-items-center"><div className="text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground"/><p className="mt-3 text-sm text-muted-foreground">Team API contract unavailable</p></div></div></CardContent></Card></div>; }

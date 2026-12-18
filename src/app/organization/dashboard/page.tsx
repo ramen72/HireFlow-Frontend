@@ -1,0 +1,6 @@
+import { Building2, Users, BriefcaseBusiness, FileText } from "lucide-react";
+import { StatCard } from "@/components/dashboard/stat-card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+export default function OrganizationDashboard() {
+  return <div className="space-y-6"><div><h1 className="text-2xl font-bold">Organization overview</h1><p className="text-sm text-muted-foreground">Manage people and recruitment in this organization</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><StatCard label="Members" value="—" detail="Organization data" icon={Users}/><StatCard label="Departments" value="—" detail="Organization data" icon={Building2}/><StatCard label="Active jobs" value="—" detail="Recruitment data" icon={BriefcaseBusiness}/><StatCard label="Applications" value="—" detail="Recruitment data" icon={FileText}/></div><Card><CardHeader><CardTitle>Recruitment activity</CardTitle><CardDescription>Recent organization activity</CardDescription></CardHeader><CardContent><div className="grid min-h-48 place-items-center rounded-lg border border-dashed text-sm text-muted-foreground">Connect organization APIs to view activity</div></CardContent></Card></div>;
+}
