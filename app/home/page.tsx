@@ -9,19 +9,22 @@ import { PromoBanner } from '@/components/home/banners';
 import { StatsCounter } from "@/components/home/stats-counter";
 import { TrustedMarquee } from "@/components/home/trusted-marquee";
 import { BrowseCategories } from '@/components/home/browse-categories';
+import { HowItWorks } from '@/components/home/howItWorks';
 
 
 const home = () => {
   return (
     <div>
      <Hero></Hero>
-     <StatsCounter></StatsCounter>
-     <TrustedMarquee></TrustedMarquee>
      <BrowseCategories />
+     <StatsCounter></StatsCounter>
+     <HowItWorks />
+     <TrustedMarquee></TrustedMarquee>
      {/* <BannerSlider></BannerSlider> */}
      {/* <FadeIn children={undefined}></FadeIn>  */}
      <Faq></Faq>
      <Newsletter></Newsletter>
+     
      
       
       {/* <PromoBanner></PromoBanner> */}

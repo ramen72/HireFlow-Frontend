@@ -21,7 +21,7 @@ function Row({ children, reverse = false, duration = 35 }: { children: React.Rea
 
 export function TrustedMarquee() {
   return (
-    <section className="border-y bg-muted/30 py-10 mt-32 mb-32">
+    <section className="my-32 py-10">
       <style>{`@keyframes jh-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { [style*="jh-marquee"] { animation: none !important; } }`}</style>
       <p className="mb-6 text-center text-sm font-medium uppercase tracking-widest text-muted-foreground">Trusted by leading companies</p>
@@ -35,7 +35,7 @@ export function TrustedMarquee() {
       <div className="mt-6">
         <Row reverse duration={45}>
           {categories.map((c) => (
-            <span key={c} className="rounded-full border bg-background px-5 py-1.5 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary">{c}</span>
+            <span key={c} className="rounded-full border bg-card px-5 py-1.5 text-sm font-medium shadow-sm transition hover:border-foreground/30">{c}</span>
           ))}
         </Row>
       </div>
