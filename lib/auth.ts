@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-export type Role = "candidate" | "recruiter";
+
+export type Role = "candidate" | "recruiter" | "moderator" | "admin" | "superadmin";
 export type User = { name: string; email: string; role: Role };
+export const ROLE_LABEL: Record<Role, string> = { candidate: "User", recruiter: "Recruiter", moderator: "Moderator", admin: "Admin", superadmin: "Super Admin" };
+
 const KEY = "user";
 export const getUser = (): User | null => {
   if (typeof window === "undefined") return null;

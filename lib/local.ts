@@ -1,9 +1,15 @@
-import type { Application, Job, Status } from "./types";
+import type { Application, Job, JobStatus, Status } from "./types";
+import { getSettings } from "./settings";
 const read = <T,>(k: string): T[] => (typeof window === "undefined" ? [] : JSON.parse(localStorage.getItem(k) ?? "[]"));
 const write = (k: string, v: unknown) => localStorage.setItem(k, JSON.stringify(v));
 // Backend পেলে এই function গুলোর ভিতরে fetch(POST/PATCH) বসান
-export const getMyJobs = () => read<Job>("my-jobs");
-export const createJob = (j: Job) => write("my-jobs", [j, ...getMyJobs()]);
+export const getMyJobs = () => read<Job>("my-jobs"); // সব recruiter-এর পোস্ট করা job
+export function createJob(j: Job): JobStatus {
+  const status: JobStatus = getSettings().requireApproval ? "pending" : "approved";
+  write("my-jobs", [{ ...j, status }, ...getMyJobs()]); return status;
+}
+export const setJobStatus = (id: string, status: JobStatus) => write("my-jobs", getMyJobs().map((j) => (j.id === id ? { ...j, status } : j)));
+export const deleteJob = (id: string) => write("my-jobs", getMyJobs().filter((j) => j.id !== id));
 export const getApplications = () => read<Application>("apps");
 export function apply(a: Omit<Application, "id" | "status" | "history">) {
   const now = new Date().toISOString();

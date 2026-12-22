@@ -14,8 +14,10 @@ export default function NewJob() {
   const router = useRouter();
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = new FormData(e.currentTarget); const g = (k: string) => String(f.get(k));
-    createJob({ id: crypto.randomUUID(), title: g("title"), company: g("company"), location: g("location"), type: g("type"), salary: g("salary") || "Not disclosed", category: "General", description: g("description"), postedAt: new Date().toISOString(), ownerEmail: user?.email });
-    toast.success("Job published!"); router.push("/recruiter");
+    // createJob এখন "pending" বা "approved" ফেরত দেয় (Settings-এর "Require job approval" অনুযায়ী)
+    const st = createJob({ id: crypto.randomUUID(), title: g("title"), company: g("company"), location: g("location"), type: g("type"), salary: g("salary") || "Not disclosed", category: "General", description: g("description"), postedAt: new Date().toISOString(), ownerEmail: user?.email });
+    toast.success(st === "pending" ? "Submitted for review. A moderator will approve it soon." : "Job published!");
+    router.push("/dashboard");
   }
   return (
     <RequireRole role="recruiter"><main className="mx-auto max-w-2xl px-4 py-10">
@@ -27,7 +29,7 @@ export default function NewJob() {
           <Input name="type" placeholder="Full time / Part time" required />
           <Input name="salary" placeholder="Salary (optional)" />
           <Textarea name="description" placeholder="Job description" required />
-          <Button className="w-full">Publish Job</Button>
+          <Button className="w-full">Submit Job</Button>
         </form></CardContent></Card>
     </main></RequireRole>
   );

@@ -6,6 +6,5 @@ import { JobCard } from "@/components/job-card";
 // Recruiter-দের পোস্ট করা job (localStorage) — server এ থাকে না, তাই client এ দেখানো হয়
 export function LocalJobs({ q = "" }: { q?: string }) {
   const [jobs, setJobs] = useState<Job[]>([]);
-  useEffect(() => setJobs(getMyJobs().filter((j) => (j.title + j.company).toLowerCase().includes(q.toLowerCase()))), [q]);
-  return <>{jobs.map((j) => <JobCard key={j.id} j={j} />)}</>;
+  useEffect(() => setJobs(getMyJobs().filter((j) => (j.status ?? "approved") === "approved" && (j.title + j.company).toLowerCase().includes(q.toLowerCase()))), [q]);
 }
