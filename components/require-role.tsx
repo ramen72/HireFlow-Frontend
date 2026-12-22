@@ -1,10 +1,22 @@
 "use client";
 import { useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useUser, type Role } from "@/lib/auth";
-export function RequireRole({ role, children }: { role: Role; children: React.ReactNode }) {
+import { ROLE_LABEL, useUser, type Role } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+
+export function RequireRole({ role, roles, children }: { role?: Role; roles?: Role[]; children: React.ReactNode }) {
+  const allowed = roles ?? (role ? [role] : []);
   const { user, ready } = useUser(); const router = useRouter();
-  useEffect(() => { if (ready && (!user || user.role !== role)) router.replace("/login"); }, [ready, user, role, router]);
-  if (!ready || !user || user.role !== role) return <p className="p-10 text-muted-foreground">Loading...</p>;
+  useEffect(() => { if (ready && !user) router.replace("/login"); }, [ready, user, router]);
+  if (!ready || !user) return <p className="p-10 text-muted-foreground">Loading...</p>;
+  if (!allowed.includes(user.role))
+    return (
+      <div className="p-10 text-center">
+        <p className="text-lg font-semibold">No access</p>
+        <p className="mt-1 text-sm text-muted-foreground">Your role ({ROLE_LABEL[user.role]}) cannot open this page.</p>
+        <Button asChild className="mt-4"><Link href="/dashboard">Back to dashboard</Link></Button>
+      </div>
+    );
   return <>{children}</>;
 }

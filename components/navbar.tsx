@@ -20,12 +20,17 @@ export function Navbar() {
     { href: "/contact", label: "Contact" },
   ];
 
-  // role অনুযায়ী extra link
-  if (user?.role === "candidate") {
-    links.push({ href: "/applications", label: "My Applications" });
+  // লগইন করা যেকোনো role-এর জন্য: User, Recruiter, Moderator, Admin, Super Admin
+  if (user) {
+    links.push({ href: "/dashboard", label: "Dashboard" });
   }
+
+  // role অনুযায়ী extra link
+  // if (user?.role === "candidate") {
+  //   links.push({ href: "/applications", label: "My Applications" });
+  // }
   if (user?.role === "recruiter") {
-    links.push({ href: "/recruiter", label: "Dashboard" });
+    links.push({ href: "/recruiter", label: "Applicants" });
     links.push({ href: "/recruiter/new", label: "Post a Job" });
   }
 

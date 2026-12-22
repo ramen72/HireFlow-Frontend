@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-// @ts-expect-error: Next.js provides the CSS module declarations used for global styles.
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Navbar } from "@/components/navbar";
