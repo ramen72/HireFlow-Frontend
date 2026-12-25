@@ -132,11 +132,53 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return payload.data as T;
 }
 
+export type DownloadResult = { blob: Blob; filename: string | null };
+
+function filenameFromDisposition(header: string | null): string | null {
+  if (!header) return null;
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1].trim());
+  } catch {
+    return match[1].trim();
+  }
+}
+
+async function download(path: string, retry = true): Promise<DownloadResult> {
+  const headers: Record<string, string> = {};
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, { headers, credentials: "include", cache: "no-store" });
+  } catch {
+    throw new ApiError(0, "Unable to reach the server. Check your connection and try again.");
+  }
+
+  if (res.status === 401) {
+    if (retry) {
+      const token = await refreshAccessToken();
+      if (token) return download(path, false);
+    }
+    accessToken = null;
+    sessionExpiredHandler?.();
+  }
+
+  if (!res.ok) {
+    const payload = await readEnvelope<{ message?: string; errors?: ApiErrorItem[] }>(res);
+    throw new ApiError(res.status, payload?.message || fallbackMessage(res.status), payload?.errors ?? []);
+  }
+
+  return { blob: await res.blob(), filename: filenameFromDisposition(res.headers.get("Content-Disposition")) };
+}
+
 export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body }),
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: "PATCH", body }),
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+  download,
 };
 
 export function getErrorMessage(error: unknown): string {

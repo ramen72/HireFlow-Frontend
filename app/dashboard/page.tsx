@@ -1,16 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, Ban, Briefcase, CalendarCheck, CheckCircle2, Clock, FileText, ShieldCheck, Users, XCircle, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Ban, Briefcase, CalendarDays, CheckCircle2, Clock, FileText, Handshake, ShieldCheck, Users, XCircle, type LucideIcon } from "lucide-react";
 import { useUser } from "@/lib/auth";
 import { getApplications, getMyJobs } from "@/lib/local";
+import { isTerminalApplicationStatus, listMyApplications, listMyInterviews, listMyOffers } from "@/lib/candidate-portal";
 import { getUserStats, type UserStats } from "@/lib/users";
 import { PageHeader, RoleBadge, Stat } from "@/components/dashboard/ui";
 import { Button } from "@/components/ui/button";
 
 type S = { label: string; value: number; icon: LucideIcon; color?: string };
 const links: Record<string, [string, string][]> = {
-  candidate: [["Browse jobs", "/jobs"], ["My applications", "/dashboard/applications"]],
+  candidate: [["Browse jobs", "/jobs"], ["My applications", "/dashboard/applications"], ["Interviews", "/dashboard/interviews"], ["Offers", "/dashboard/offers"], ["My profile", "/dashboard/profile"]],
   recruiter: [["Post a job", "/recruiter/new"], ["Review applicants", "/recruiter"]],
   moderator: [["Review pending jobs", "/dashboard/jobs"]],
   admin: [["Manage users", "/dashboard/users"], ["Job moderation", "/dashboard/jobs"], ["Activity log", "/dashboard/logs"]],
@@ -30,18 +31,40 @@ export default function Overview() {
   }, [user]);
   useEffect(() => {
     if (!user) return;
+    if (user.role === "candidate") {
+      let active = true;
+      const build = (applications: number, inProgress: number, interviews: number, offers: number): S[] => [
+        { label: "Applications", value: applications, icon: FileText },
+        { label: "In progress", value: inProgress, icon: Clock, color: "text-amber-600 bg-amber-500/10" },
+        { label: "Upcoming interviews", value: interviews, icon: CalendarDays, color: "text-purple-600 bg-purple-500/10" },
+        { label: "Offers", value: offers, icon: Handshake, color: "text-green-600 bg-green-500/10" },
+      ];
+      setStats(build(0, 0, 0, 0));
+      const now = Date.now();
+      Promise.all([
+        listMyApplications({ limit: 100 }),
+        listMyInterviews({ limit: 100 }),
+        listMyOffers({ limit: 100 }),
+      ])
+        .then(([apps, interviews, offers]) => {
+          if (!active) return;
+          setStats(
+            build(
+              apps.pagination.total,
+              apps.items.filter((a) => !isTerminalApplicationStatus(a.status)).length,
+              interviews.items.filter((i) => i.status === "SCHEDULED" && new Date(i.scheduledAt).getTime() >= now).length,
+              offers.pagination.total
+            )
+          );
+        })
+        .catch(() => { if (active) setStats(build(0, 0, 0, 0)); });
+      return () => { active = false; };
+    }
     const apps = getApplications(), jobs = getMyJobs();
     const st = (s?: string) => s ?? "approved";
     const count = (f: (x: (typeof jobs)[number]) => boolean) => jobs.filter(f).length;
-    const mine = apps.filter((a) => a.email === user.email);
     const myJobs = jobs.filter((j) => j.ownerEmail === user.email);
     const map: Record<string, S[]> = {
-      candidate: [
-        { label: "Applications", value: mine.length, icon: FileText },
-        { label: "Shortlisted", value: mine.filter((a) => a.status === "Shortlisted").length, icon: CheckCircle2, color: "text-purple-600 bg-purple-500/10" },
-        { label: "Interviews", value: mine.filter((a) => a.status === "Interview").length, icon: CalendarCheck, color: "text-amber-600 bg-amber-500/10" },
-        { label: "Hired", value: mine.filter((a) => a.status === "Hired").length, icon: BadgeCheck, color: "text-green-600 bg-green-500/10" },
-      ],
       recruiter: [
         { label: "Jobs posted", value: myJobs.length, icon: Briefcase },
         { label: "Pending review", value: myJobs.filter((j) => st(j.status) === "pending").length, icon: Clock, color: "text-amber-600 bg-amber-500/10" },
@@ -67,7 +90,7 @@ export default function Overview() {
         { label: "Pending jobs", value: count((j) => st(j.status) === "pending"), icon: Clock, color: "text-amber-600 bg-amber-500/10" },
       ],
     };
-    setStats(map[user.role]);
+    setStats(map[user.role] ?? []);
   }, [user, userStats]);
   if (!user) return null;
   return (
