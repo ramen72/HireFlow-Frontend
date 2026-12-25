@@ -14,9 +14,9 @@ const nav: { href: string; label: string; icon: LucideIcon; roles: Role[] }[] = 
   { href: "/dashboard/interviews", label: "Interviews", icon: CalendarDays, roles: ["candidate"] },
   { href: "/dashboard/offers", label: "Offers", icon: Handshake, roles: ["candidate"] },
   { href: "/dashboard/security", label: "Security", icon: KeyRound, roles: ALL },
-  { href: "/recruiter", label: "My jobs & applicants", icon: Briefcase, roles: ["recruiter"] },
-  { href: "/recruiter/new", label: "Post a job", icon: PlusCircle, roles: ["recruiter"] },
-  { href: "/dashboard/jobs", label: "Job moderation", icon: ShieldCheck, roles: ["moderator", "admin", "superadmin"] },
+  { href: "/recruiter", label: "Recruiting workspace", icon: Briefcase, roles: ["recruiter", "admin", "superadmin"] },
+  { href: "/recruiter/new", label: "Post a job", icon: PlusCircle, roles: ["recruiter", "admin", "superadmin"] },
+  { href: "/dashboard/jobs", label: "Jobs", icon: ShieldCheck, roles: ["moderator", "admin", "superadmin"] },
   { href: "/dashboard/users", label: "Users", icon: Users, roles: ["admin", "superadmin"] },
   { href: "/dashboard/logs", label: "Activity log", icon: History, roles: ["admin", "superadmin"] },
   { href: "/dashboard/settings", label: "Settings", icon: Settings, roles: ["superadmin"] },
@@ -27,7 +27,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => { if (ready && !user) router.replace(`/login?next=${encodeURIComponent(path)}`); }, [ready, user, router, path]);
   if (!ready || !user) return <p className="p-10 text-muted-foreground">Loading...</p>;
   const items = nav.filter((n) => n.roles.includes(user.role));
-  const active = (h: string) => (h === "/dashboard" ? path === h : path.startsWith(h));
+  const active = (h: string) => {
+    if (h === "/recruiter") {
+      return path === "/recruiter" || path.startsWith("/recruiter/jobs") || path.startsWith("/recruiter/applications");
+    }
+    if (h === "/dashboard" || h === "/recruiter/new") return path === h;
+    return path === h || path.startsWith(`${h}/`);
+  };
   const cls = (h: string) => `flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${active(h) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`;
   return (
     <div className="mx-auto flex max-w-7xl gap-6 px-4 py-6">

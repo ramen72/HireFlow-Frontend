@@ -9,7 +9,7 @@ export function Footer() {
     <footer className="mt-16 border-t bg-muted/30">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-4">
         <div>
-          <p className="text-lg font-bold">Job<span className="text-primary">Hub</span></p>
+          <p className="text-lg font-bold">Hire<span className="text-primary">Flow</span></p>
           <p className="mt-2 text-sm text-muted-foreground">Connecting great people with great companies.</p>
         </div>
         {cols.map((c) => (
@@ -21,7 +21,7 @@ export function Footer() {
           </div>
         ))}
       </div>
-      <div className="border-t py-4 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} JobHub. All rights reserved.</div>
+      <div className="border-t py-4 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} HireFlow. All rights reserved.</div>
     </footer>
   );
 }

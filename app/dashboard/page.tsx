@@ -1,106 +1,277 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, Ban, Briefcase, CalendarDays, CheckCircle2, Clock, FileText, Handshake, ShieldCheck, Users, XCircle, type LucideIcon } from "lucide-react";
+import {
+  Briefcase,
+  CalendarDays,
+  Clock,
+  FileText,
+  Handshake,
+  UserCheck,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { useUser } from "@/lib/auth";
-import { getApplications, getMyJobs } from "@/lib/local";
+import { getErrorMessage } from "@/lib/http";
+import { useActiveOrganization } from "@/lib/organizations";
 import { isTerminalApplicationStatus, listMyApplications, listMyInterviews, listMyOffers } from "@/lib/candidate-portal";
+import { getDashboardOverview, type DashboardOverview } from "@/lib/recruiter";
 import { getUserStats, type UserStats } from "@/lib/users";
-import { PageHeader, RoleBadge, Stat } from "@/components/dashboard/ui";
+import { Empty, ErrorState, Loading, PageHeader, RoleBadge, Stat } from "@/components/dashboard/ui";
+import { OrganizationSwitcher } from "@/components/recruiter/organization-switcher";
 import { Button } from "@/components/ui/button";
 
 type S = { label: string; value: number; icon: LucideIcon; color?: string };
-const links: Record<string, [string, string][]> = {
-  candidate: [["Browse jobs", "/jobs"], ["My applications", "/dashboard/applications"], ["Interviews", "/dashboard/interviews"], ["Offers", "/dashboard/offers"], ["My profile", "/dashboard/profile"]],
-  recruiter: [["Post a job", "/recruiter/new"], ["Review applicants", "/recruiter"]],
-  moderator: [["Review pending jobs", "/dashboard/jobs"]],
-  admin: [["Manage users", "/dashboard/users"], ["Job moderation", "/dashboard/jobs"], ["Activity log", "/dashboard/logs"]],
-  superadmin: [["Manage users", "/dashboard/users"], ["Job moderation", "/dashboard/jobs"], ["Settings", "/dashboard/settings"]],
+
+const candidateLinks: [string, string][] = [
+  ["Browse jobs", "/jobs"],
+  ["My applications", "/dashboard/applications"],
+  ["Interviews", "/dashboard/interviews"],
+  ["Offers", "/dashboard/offers"],
+  ["My profile", "/dashboard/profile"],
+];
+
+const staffLinks: Record<string, [string, string][]> = {
+  recruiter: [["Recruiting workspace", "/recruiter"], ["Post a job", "/recruiter/new"], ["Security", "/dashboard/security"]],
+  moderator: [["Jobs", "/dashboard/jobs"], ["Security", "/dashboard/security"]],
+  admin: [
+    ["Recruiting workspace", "/recruiter"],
+    ["Jobs", "/dashboard/jobs"],
+    ["Manage users", "/dashboard/users"],
+    ["Security", "/dashboard/security"],
+  ],
+  superadmin: [
+    ["Recruiting workspace", "/recruiter"],
+    ["Jobs", "/dashboard/jobs"],
+    ["Manage users", "/dashboard/users"],
+    ["Security", "/dashboard/security"],
+    ["Settings", "/dashboard/settings"],
+  ],
 };
 
-export default function Overview() {
-  const { user } = useUser(); const [stats, setStats] = useState<S[]>([]);
-  const [userStats, setUserStats] = useState<UserStats>({ total: 0, staff: 0, suspended: 0 });
+function CandidateOverview({ userId }: { userId: string }) {
+  const [stats, setStats] = useState<S[]>([
+    { label: "Applications", value: 0, icon: FileText },
+    { label: "In progress", value: 0, icon: Clock, color: "text-amber-600 bg-amber-500/10" },
+    { label: "Upcoming interviews", value: 0, icon: CalendarDays, color: "text-purple-600 bg-purple-500/10" },
+    { label: "Offers", value: 0, icon: Handshake, color: "text-green-600 bg-green-500/10" },
+  ]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
   useEffect(() => {
-    if (!user || (user.role !== "admin" && user.role !== "superadmin")) return;
+    let active = true;
+    setLoading(true);
+    setError(null);
+    const now = Date.now();
+    Promise.all([listMyApplications({ limit: 100 }), listMyInterviews({ limit: 100 }), listMyOffers({ limit: 100 })])
+      .then(([apps, interviews, offers]) => {
+        if (!active) return;
+        setStats([
+          { label: "Applications", value: apps.pagination.total, icon: FileText },
+          {
+            label: "In progress",
+            value: apps.items.filter((a) => !isTerminalApplicationStatus(a.status)).length,
+            icon: Clock,
+            color: "text-amber-600 bg-amber-500/10",
+          },
+          {
+            label: "Upcoming interviews",
+            value: interviews.items.filter(
+              (i) => i.status === "SCHEDULED" && new Date(i.scheduledAt).getTime() >= now
+            ).length,
+            icon: CalendarDays,
+            color: "text-purple-600 bg-purple-500/10",
+          },
+          { label: "Offers", value: offers.pagination.total, icon: Handshake, color: "text-green-600 bg-green-500/10" },
+        ]);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(getErrorMessage(err));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId, reloadKey]);
+
+  return (
+    <>
+      {loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-hidden>
+          {[0, 1, 2, 3].map((item) => (
+            <div key={item} className="h-[88px] animate-pulse rounded-xl border bg-card" />
+          ))}
+        </div>
+      ) : error ? (
+        <ErrorState message={error} onRetry={() => setReloadKey((key) => key + 1)} />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {stats.map((stat) => (
+            <Stat key={stat.label} {...stat} />
+          ))}
+        </div>
+      )}
+      <div className="mt-8 rounded-xl border bg-card p-6">
+        <h2 className="mb-3 font-semibold">Quick actions</h2>
+        <div className="flex flex-wrap gap-2">
+          {candidateLinks.map(([label, href]) => (
+            <Button key={href} variant="outline" asChild>
+              <Link href={href}>{label}</Link>
+            </Button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function StaffOverview({ role }: { role: string }) {
+  const org = useActiveOrganization();
+  const [overview, setOverview] = useState<DashboardOverview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [userStats, setUserStats] = useState<UserStats | null>(null);
+
+  const activeOrgId = org.active?.id ?? null;
+  const isPlatformAdmin = role === "admin" || role === "superadmin";
+
+  useEffect(() => {
+    if (!activeOrgId) return;
+    let active = true;
+    setLoading(true);
+    setError(null);
+    getDashboardOverview()
+      .then((data) => {
+        if (active) setOverview(data);
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setOverview(null);
+          setError(getErrorMessage(err));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeOrgId, reloadKey]);
+
+  useEffect(() => {
+    if (!isPlatformAdmin) return;
     let active = true;
     getUserStats()
-      .then((data) => { if (active) setUserStats(data); })
-      .catch(() => { if (active) setUserStats({ total: 0, staff: 0, suspended: 0 }); });
-    return () => { active = false; };
-  }, [user]);
-  useEffect(() => {
-    if (!user) return;
-    if (user.role === "candidate") {
-      let active = true;
-      const build = (applications: number, inProgress: number, interviews: number, offers: number): S[] => [
-        { label: "Applications", value: applications, icon: FileText },
-        { label: "In progress", value: inProgress, icon: Clock, color: "text-amber-600 bg-amber-500/10" },
-        { label: "Upcoming interviews", value: interviews, icon: CalendarDays, color: "text-purple-600 bg-purple-500/10" },
-        { label: "Offers", value: offers, icon: Handshake, color: "text-green-600 bg-green-500/10" },
-      ];
-      setStats(build(0, 0, 0, 0));
-      const now = Date.now();
-      Promise.all([
-        listMyApplications({ limit: 100 }),
-        listMyInterviews({ limit: 100 }),
-        listMyOffers({ limit: 100 }),
-      ])
-        .then(([apps, interviews, offers]) => {
-          if (!active) return;
-          setStats(
-            build(
-              apps.pagination.total,
-              apps.items.filter((a) => !isTerminalApplicationStatus(a.status)).length,
-              interviews.items.filter((i) => i.status === "SCHEDULED" && new Date(i.scheduledAt).getTime() >= now).length,
-              offers.pagination.total
-            )
-          );
-        })
-        .catch(() => { if (active) setStats(build(0, 0, 0, 0)); });
-      return () => { active = false; };
-    }
-    const apps = getApplications(), jobs = getMyJobs();
-    const st = (s?: string) => s ?? "approved";
-    const count = (f: (x: (typeof jobs)[number]) => boolean) => jobs.filter(f).length;
-    const myJobs = jobs.filter((j) => j.ownerEmail === user.email);
-    const map: Record<string, S[]> = {
-      recruiter: [
-        { label: "Jobs posted", value: myJobs.length, icon: Briefcase },
-        { label: "Pending review", value: myJobs.filter((j) => st(j.status) === "pending").length, icon: Clock, color: "text-amber-600 bg-amber-500/10" },
-        { label: "Applicants", value: apps.filter((a) => myJobs.some((j) => j.id === a.job.id)).length, icon: Users, color: "text-purple-600 bg-purple-500/10" },
-        { label: "Hired", value: apps.filter((a) => a.status === "Hired" && myJobs.some((j) => j.id === a.job.id)).length, icon: BadgeCheck, color: "text-green-600 bg-green-500/10" },
-      ],
-      moderator: [
-        { label: "Pending jobs", value: count((j) => st(j.status) === "pending"), icon: Clock, color: "text-amber-600 bg-amber-500/10" },
-        { label: "Approved", value: count((j) => st(j.status) === "approved"), icon: CheckCircle2, color: "text-green-600 bg-green-500/10" },
-        { label: "Rejected", value: count((j) => st(j.status) === "rejected"), icon: XCircle, color: "text-red-600 bg-red-500/10" },
-        { label: "Total jobs", value: jobs.length, icon: Briefcase },
-      ],
-      admin: [
-        { label: "Users", value: userStats.total, icon: Users },
-        { label: "Jobs", value: jobs.length, icon: Briefcase, color: "text-blue-600 bg-blue-500/10" },
-        { label: "Applications", value: apps.length, icon: FileText, color: "text-purple-600 bg-purple-500/10" },
-        { label: "Pending jobs", value: count((j) => st(j.status) === "pending"), icon: Clock, color: "text-amber-600 bg-amber-500/10" },
-      ],
-      superadmin: [
-        { label: "Total users", value: userStats.total, icon: Users },
-        { label: "Staff accounts", value: userStats.staff, icon: ShieldCheck, color: "text-purple-600 bg-purple-500/10" },
-        { label: "Suspended", value: userStats.suspended, icon: Ban, color: "text-red-600 bg-red-500/10" },
-        { label: "Pending jobs", value: count((j) => st(j.status) === "pending"), icon: Clock, color: "text-amber-600 bg-amber-500/10" },
-      ],
+      .then((data) => {
+        if (active) setUserStats(data);
+      })
+      .catch(() => {
+        if (active) setUserStats(null);
+      });
+    return () => {
+      active = false;
     };
-    setStats(map[user.role] ?? []);
-  }, [user, userStats]);
+  }, [isPlatformAdmin]);
+
+  const links = staffLinks[role] ?? [];
+
+  const stats: S[] = overview
+    ? [
+        isPlatformAdmin
+          ? { label: "Total users", value: userStats?.total ?? 0, icon: Users }
+          : { label: "Jobs posted", value: overview.jobs.total, icon: Briefcase },
+        {
+          label: "Published jobs",
+          value: overview.jobs.published,
+          icon: Briefcase,
+          color: "text-sky-600 bg-sky-500/10",
+        },
+        {
+          label: "Active applications",
+          value: overview.applications.active,
+          icon: FileText,
+          color: "text-purple-600 bg-purple-500/10",
+        },
+        {
+          label: "Hired",
+          value: overview.applications.byStatus.HIRED ?? 0,
+          icon: UserCheck,
+          color: "text-green-600 bg-green-500/10",
+        },
+      ]
+    : [];
+
+  return (
+    <>
+      {org.error ? (
+        <ErrorState message={org.error} onRetry={org.reload} />
+      ) : !org.loading && !org.active ? (
+        <Empty text="No active organization is available for your account." />
+      ) : (
+        <>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span>Organization</span>
+              <OrganizationSwitcher
+                organizations={org.organizations}
+                active={org.active}
+                onSelect={org.selectOrganization}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {overview
+                ? `${overview.jobs.published} published · ${overview.jobs.draft} drafts · ${overview.jobs.paused} paused`
+                : "Live hiring metrics for the selected organization."}
+            </p>
+          </div>
+
+          {org.loading || (loading && !overview) ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-hidden>
+              {[0, 1, 2, 3].map((item) => (
+                <div key={item} className="h-[88px] animate-pulse rounded-xl border bg-card" />
+              ))}
+            </div>
+          ) : error ? (
+            <ErrorState message={error} onRetry={() => setReloadKey((key) => key + 1)} />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {stats.map((stat) => (
+                <Stat key={stat.label} {...stat} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      <div className="mt-8 rounded-xl border bg-card p-6">
+        <h2 className="mb-3 font-semibold">Quick actions</h2>
+        <div className="flex flex-wrap gap-2">
+          {links.map(([label, href]) => (
+            <Button key={href} variant="outline" asChild>
+              <Link href={href}>{label}</Link>
+            </Button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+export default function Overview() {
+  const { user } = useUser();
   if (!user) return null;
   return (
     <>
-      <PageHeader title={`Welcome back, ${user.name}`} desc="Here is what is happening on JobHub."><RoleBadge role={user.role} /></PageHeader>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{stats.map((s) => <Stat key={s.label} {...s} />)}</div>
-      <div className="mt-8 rounded-xl border bg-card p-6">
-        <h2 className="mb-3 font-semibold">Quick actions</h2>
-        <div className="flex flex-wrap gap-2">{links[user.role].map(([l, h]) => <Button key={h} variant="outline" asChild><Link href={h}>{l}</Link></Button>)}</div>
-      </div>
+      <PageHeader title={`Welcome back, ${user.name}`} desc="Here is what is happening on HireFlow.">
+        <RoleBadge role={user.role} />
+      </PageHeader>
+      {user.role === "candidate" ? <CandidateOverview userId={user.id} /> : <StaffOverview role={user.role} />}
     </>
   );
 }

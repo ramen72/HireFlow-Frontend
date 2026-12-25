@@ -17,11 +17,21 @@ export class ApiError extends Error {
 type Envelope<T> = { success: boolean; message?: string; data?: T; errors?: ApiErrorItem[] };
 
 let accessToken: string | null = null;
+let organizationId: string | null = null;
 let refreshPromise: Promise<string | null> | null = null;
 let sessionExpiredHandler: (() => void) | null = null;
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
+}
+
+/** Organization context sent as `x-organization-id` on organization-scoped routes. */
+export function setOrganizationId(id: string | null) {
+  organizationId = id;
+}
+
+export function getOrganizationId(): string | null {
+  return organizationId;
 }
 
 export function setSessionExpiredHandler(handler: (() => void) | null) {
@@ -99,6 +109,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (organizationId) headers["x-organization-id"] = organizationId;
 
   let res: Response;
   try {
@@ -148,6 +159,7 @@ function filenameFromDisposition(header: string | null): string | null {
 async function download(path: string, retry = true): Promise<DownloadResult> {
   const headers: Record<string, string> = {};
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (organizationId) headers["x-organization-id"] = organizationId;
 
   let res: Response;
   try {

@@ -18,7 +18,8 @@ const tone: Record<string, string> = {
   "No show": "bg-red-500/10 text-red-600", "No Show": "bg-red-500/10 text-red-600", Confirmed: "bg-green-500/10 text-green-600",
   Declined: "bg-red-500/10 text-red-600", Pending: "bg-amber-500/10 text-amber-600", Sent: "bg-blue-500/10 text-blue-600",
   Accepted: "bg-green-500/10 text-green-600", Expired: "bg-muted text-muted-foreground", Draft: "bg-muted text-muted-foreground",
-  Approved: "bg-green-500/10 text-green-600",
+  Approved: "bg-green-500/10 text-green-600", Published: "bg-green-500/10 text-green-600", Paused: "bg-amber-500/10 text-amber-600",
+  Closed: "bg-red-500/10 text-red-600", Archived: "bg-muted text-muted-foreground",
 };
 export const Pill = ({ text }: { text: string }) => <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${tone[text] ?? "bg-muted text-muted-foreground"}`}>{text}</span>;
 

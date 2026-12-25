@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const job = await getPublicJob(slug);
-  return { title: job ? `${job.title} at ${job.company} | JobHub` : "Job | JobHub" };
+  return { title: job ? `${job.title} at ${job.company} | HireFlow` : "Job | HireFlow" };
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

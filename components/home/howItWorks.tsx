@@ -20,7 +20,7 @@ export function HowItWorks() {
     <section className="mx-auto max-w-5xl px-4 py-16">
       <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-14 text-center">
         <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Simple process</span>
-        <h2 className="mt-3 text-3xl font-bold sm:text-4xl">How JobHub works</h2>
+        <h2 className="mt-3 text-3xl font-bold sm:text-4xl">How HireFlow works</h2>
         <p className="mt-2 text-muted-foreground">From search to offer in four easy steps.</p>
       </motion.div>
 
