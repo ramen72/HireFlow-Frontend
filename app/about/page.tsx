@@ -13,7 +13,7 @@ const team = [["Aisha Rahman", "Founder & CEO"], ["Imran Khan", "Head of Product
 export default function About() {
   return (
     <main>
-      <section className="bg-gradient-to-b from-primary/10 to-background py-20 text-center">
+      <section className="py-20 text-center">
         <div className="mx-auto max-w-3xl px-4">
           <h1 className="text-4xl font-extrabold">About <span className="text-primary">HireFlow</span></h1>
           <p className="mt-4 text-lg text-muted-foreground">We help people find meaningful work and help companies hire with confidence.</p>
