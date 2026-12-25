@@ -15,13 +15,13 @@ export default function About() {
     <main>
       <section className="bg-gradient-to-b from-primary/10 to-background py-20 text-center">
         <div className="mx-auto max-w-3xl px-4">
-          <h1 className="text-4xl font-extrabold">About <span className="text-primary">JobHub</span></h1>
+          <h1 className="text-4xl font-extrabold">About <span className="text-primary">HireFlow</span></h1>
           <p className="mt-4 text-lg text-muted-foreground">We help people find meaningful work and help companies hire with confidence.</p>
         </div>
       </section>
       <section className="mx-auto max-w-4xl px-4 py-12">
         <h2 className="mb-3 text-2xl font-bold">Our story</h2>
-        <p className="text-muted-foreground">JobHub started with a simple idea: applying for a job should not feel like sending a message into a void. We built a platform where candidates can see exactly where their application stands, and recruiters can manage every stage from posting to hiring in one place.</p>
+        <p className="text-muted-foreground">HireFlow started with a simple idea: applying for a job should not feel like sending a message into a void. We built a platform where candidates can see exactly where their application stands, and recruiters can manage every stage from posting to hiring in one place.</p>
       </section>
       <section className="mx-auto max-w-6xl px-4 py-8">
         <h2 className="mb-6 text-center text-2xl font-bold">Our values</h2>

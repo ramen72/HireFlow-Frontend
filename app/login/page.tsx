@@ -139,7 +139,7 @@ function LoginContent() {
         toast.success(`Welcome back, ${signedIn.name.split(" ")[0]}.`);
       } else {
         const created = await register({ name: cleanName, email: cleanEmail, password });
-        toast.success(`Welcome to JobHub, ${created.name.split(" ")[0]}. Check your inbox to verify your email.`);
+        toast.success(`Welcome to HireFlow, ${created.name.split(" ")[0]}. Check your inbox to verify your email.`);
       }
       router.replace(next ?? "/dashboard");
     } catch (err) {

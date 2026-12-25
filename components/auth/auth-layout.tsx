@@ -18,7 +18,7 @@ export function AuthLayout({
       <div className="grid overflow-hidden rounded-2xl border bg-card shadow-sm lg:min-h-[640px] lg:grid-cols-[1.05fr_0.95fr]">
         <section className="flex flex-col p-6 sm:p-10 lg:p-12">
           <Link href="/home" className="mb-8 inline-flex w-fit items-center text-lg font-bold tracking-tight">
-            Job<span className="text-primary">Hub</span>
+            Hire<span className="text-primary">Flow</span>
           </Link>
 
           <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
@@ -50,7 +50,7 @@ export function AuthLayout({
 
           <div className="relative flex h-full flex-col justify-between p-10 text-white">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-[0.2em] text-white/70">JobHub</span>
+              <span className="text-xs font-medium uppercase tracking-[0.2em] text-white/70">HireFlow</span>
               <a
                 href="https://unsplash.com"
                 target="_blank"

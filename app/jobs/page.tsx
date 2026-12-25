@@ -5,7 +5,7 @@ import { JobCard } from "@/components/job-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export const metadata = { title: "Jobs | JobHub" };
+export const metadata = { title: "Jobs | HireFlow" };
 
 export default async function Jobs({
   searchParams,

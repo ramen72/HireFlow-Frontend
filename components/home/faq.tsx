@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 
 const faqs = [
-  ["Is JobHub free for candidates?", "Yes. Browsing jobs and applying are completely free."],
+  ["Is HireFlow free for candidates?", "Yes. Browsing jobs and applying are completely free."],
   ["How do I apply for a job?", "Log in as a candidate, open any job and fill in the Apply form with your resume link."],
   ["How can I track my application?", "Open My Applications to see the current stage and the full status history."],
   ["How do I post a job?", "Log in as a recruiter and click Post a Job. It appears on the jobs page instantly."],
