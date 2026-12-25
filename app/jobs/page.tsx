@@ -1,28 +1,79 @@
+import Link from "next/link";
 import { Search } from "lucide-react";
-import { getJobs } from "@/lib/api";
+import { getPublicJobs } from "@/lib/api";
 import { JobCard } from "@/components/job-card";
-import { LocalJobs } from "@/components/local-jobs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const metadata = { title: "Jobs | JobHub" };
 
-// SSR: প্রতি request-এ server এ data আনে (searchParams ব্যবহার করলে page dynamic হয়)
-export default async function Jobs({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q = "" } = await searchParams;
-  const jobs = await getJobs(q); // revalidate নেই = SSR
+export default async function Jobs({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; page?: string }>;
+}) {
+  const params = await searchParams;
+  const q = params.q ?? "";
+  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+  const limit = 12;
+  const { items, pagination } = await getPublicJobs({ search: q, page, limit });
+
+  const hrefFor = (target: number) => {
+    const sp = new URLSearchParams();
+    if (q) sp.set("q", q);
+    if (target > 1) sp.set("page", String(target));
+    const qs = sp.toString();
+    return qs ? `/jobs?${qs}` : "/jobs";
+  };
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="mb-4 text-3xl font-bold">Open Positions</h1>
-      <form action="/jobs" className="mb-6 flex max-w-md gap-2">
-        <Input name="q" defaultValue={q} placeholder="Search jobs..." />
-        <Button type="submit"><Search className="h-4 w-4" />Search</Button>
-      </form>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <LocalJobs q={q} />
-        {jobs.map((j) => <JobCard key={j.id} j={j} />)}
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold">Open Positions</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {pagination.total > 0
+              ? `${pagination.total} published ${pagination.total === 1 ? "job" : "jobs"}${q ? ` matching “${q}”` : ""}`
+              : "Browse published roles from active hiring teams."}
+          </p>
+        </div>
       </div>
-      {jobs.length === 0 && <p className="mt-6 text-muted-foreground">No jobs found (or the API is unavailable).</p>}
+      <form action="/jobs" className="mb-6 flex max-w-md gap-2">
+        <Input name="q" defaultValue={q} placeholder="Search jobs..." aria-label="Search jobs" />
+        <Button type="submit">
+          <Search className="h-4 w-4" /> Search
+        </Button>
+      </form>
+
+      {items.length === 0 ? (
+        <p className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
+          No open jobs found{q ? ` for “${q}”` : ""}. Check back soon or try a different search.
+        </p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {items.map((j) => (
+            <JobCard key={j.id} j={j} />
+          ))}
+        </div>
+      )}
+
+      {pagination.totalPages > 1 && (
+        <div className="mt-8 flex items-center justify-center gap-3">
+          {page > 1 ? (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={hrefFor(page - 1)}>Previous</Link>
+            </Button>
+          ) : null}
+          <span className="text-sm text-muted-foreground">
+            Page {pagination.page} of {pagination.totalPages}
+          </span>
+          {page < pagination.totalPages ? (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={hrefFor(page + 1)}>Next</Link>
+            </Button>
+          ) : null}
+        </div>
+      )}
     </main>
   );
 }

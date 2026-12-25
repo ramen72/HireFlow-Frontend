@@ -2,15 +2,18 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Briefcase, FileText, History, KeyRound, LayoutDashboard, PlusCircle, Settings, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, CalendarDays, FileText, Handshake, History, KeyRound, LayoutDashboard, PlusCircle, Settings, ShieldCheck, UserRound, Users, type LucideIcon } from "lucide-react";
 import { useUser, type Role } from "@/lib/auth";
 import { RoleBadge } from "@/components/dashboard/ui";
 
 const ALL: Role[] = ["candidate", "recruiter", "moderator", "admin", "superadmin"];
 const nav: { href: string; label: string; icon: LucideIcon; roles: Role[] }[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ALL },
-  { href: "/dashboard/security", label: "Security", icon: KeyRound, roles: ALL },
+  { href: "/dashboard/profile", label: "Profile", icon: UserRound, roles: ["candidate"] },
   { href: "/dashboard/applications", label: "Applications", icon: FileText, roles: ["candidate", "admin", "superadmin"] },
+  { href: "/dashboard/interviews", label: "Interviews", icon: CalendarDays, roles: ["candidate"] },
+  { href: "/dashboard/offers", label: "Offers", icon: Handshake, roles: ["candidate"] },
+  { href: "/dashboard/security", label: "Security", icon: KeyRound, roles: ALL },
   { href: "/recruiter", label: "My jobs & applicants", icon: Briefcase, roles: ["recruiter"] },
   { href: "/recruiter/new", label: "Post a job", icon: PlusCircle, roles: ["recruiter"] },
   { href: "/dashboard/jobs", label: "Job moderation", icon: ShieldCheck, roles: ["moderator", "admin", "superadmin"] },

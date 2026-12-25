@@ -26,9 +26,9 @@ export function Navbar() {
   }
 
   // role অনুযায়ী extra link
-  // if (user?.role === "candidate") {
-  //   links.push({ href: "/applications", label: "My Applications" });
-  // }
+  if (user?.role === "candidate") {
+    links.push({ href: "/applications", label: "My Applications" });
+  }
   if (user?.role === "recruiter") {
     links.push({ href: "/recruiter", label: "Applicants" });
     links.push({ href: "/recruiter/new", label: "Post a Job" });
