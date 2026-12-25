@@ -1,32 +1,61 @@
-import type { Role } from "./auth";
-export type AppUser = { id: string; name: string; email: string; role: Role; status: "active" | "banned"; createdAt: string };
-const KEY = "users";
-const now = new Date().toISOString();
-// Demo account: staff role গুলো নিজে নিজে নেওয়া যায় না, তাই আগে থেকে বানানো আছে
-export const DEMO_ACCOUNTS: AppUser[] = [
-  { id: "d1", name: "Super Admin", email: "superadmin@jobhub.test", role: "superadmin", status: "active", createdAt: now },
-  { id: "d2", name: "Admin", email: "admin@jobhub.test", role: "admin", status: "active", createdAt: now },
-  { id: "d3", name: "Moderator", email: "moderator@jobhub.test", role: "moderator", status: "active", createdAt: now },
-  { id: "d4", name: "Recruiter", email: "recruiter@jobhub.test", role: "recruiter", status: "active", createdAt: now },
-  { id: "d5", name: "Demo User", email: "user@jobhub.test", role: "candidate", status: "active", createdAt: now },
-];
-const save = (u: AppUser[]) => localStorage.setItem(KEY, JSON.stringify(u));
-export function getUsers(): AppUser[] {
-  if (typeof window === "undefined") return [];
-  const raw = localStorage.getItem(KEY);
-  if (!raw) { save(DEMO_ACCOUNTS); return DEMO_ACCOUNTS; }
-  return JSON.parse(raw);
-}
-export const findUser = (email: string) => getUsers().find((u) => u.email === email.toLowerCase());
-export function registerOrGet(name: string, email: string, role: Role): AppUser {
-  const ex = findUser(email); if (ex) return ex;
-  const u: AppUser = { id: crypto.randomUUID(), name, email: email.toLowerCase(), role, status: "active", createdAt: new Date().toISOString() };
-  save([...getUsers(), u]); return u;
-}
-export const updateUser = (id: string, patch: Partial<AppUser>) => save(getUsers().map((u) => (u.id === id ? { ...u, ...patch } : u)));
-export const removeUser = (id: string) => save(getUsers().filter((u) => u.id !== id));
+import { api } from "./http";
+import type { BackendRole } from "./auth";
 
-// কে কাকে ম্যানেজ করতে পারে
-export const assignableRoles = (actor: Role): Role[] =>
-  actor === "superadmin" ? ["candidate", "recruiter", "moderator", "admin", "superadmin"] : actor === "admin" ? ["candidate", "recruiter", "moderator"] : [];
-export const canManage = (actor: Role, target: Role) => assignableRoles(actor).includes(target);
+/** Account status as stored on the backend `User` row. */
+export type AccountStatus = "ACTIVE" | "BLOCKED" | "DELETED";
+
+/** User row returned by the backend admin API (never includes credentials). */
+export type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: BackendRole;
+  status: AccountStatus;
+  emailVerifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type UsersPage = {
+  items: AdminUser[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+};
+
+export type UserStats = { total: number; staff: number; suspended: number };
+
+export type UsersQuery = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  role?: BackendRole;
+  status?: AccountStatus;
+};
+
+// Admin Users API (/api/v1/users). SUPER_ADMIN sees every user and can mutate;
+// ORGANIZATION_ADMIN gets a read-only list scoped to organizations they administer.
+export async function listUsers(query: UsersQuery = {}): Promise<UsersPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  const qs = params.toString();
+  return api.get<UsersPage>(`/users${qs ? `?${qs}` : ""}`);
+}
+
+export async function getUserStats(): Promise<UserStats> {
+  return api.get<UserStats>("/users/stats");
+}
+
+export async function updateUserRole(id: string, role: BackendRole): Promise<AdminUser> {
+  const data = await api.patch<{ user: AdminUser }>(`/users/${encodeURIComponent(id)}/role`, { role });
+  return data.user;
+}
+
+export async function updateUserStatus(id: string, status: "ACTIVE" | "BLOCKED"): Promise<AdminUser> {
+  const data = await api.patch<{ user: AdminUser }>(`/users/${encodeURIComponent(id)}/status`, { status });
+  return data.user;
+}
+
+export async function deleteUser(id: string): Promise<void> {
+  await api.delete(`/users/${encodeURIComponent(id)}`);
+}

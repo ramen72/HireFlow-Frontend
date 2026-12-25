@@ -10,6 +10,7 @@ const tone: Record<string, string> = {
   Offer: "bg-cyan-500/10 text-cyan-600", Hired: "bg-green-500/10 text-green-600", Rejected: "bg-red-500/10 text-red-600",
   pending: "bg-amber-500/10 text-amber-600", approved: "bg-green-500/10 text-green-600", rejected: "bg-red-500/10 text-red-600",
   active: "bg-green-500/10 text-green-600", banned: "bg-red-500/10 text-red-600",
+  blocked: "bg-red-500/10 text-red-600", deleted: "bg-muted text-muted-foreground",
 };
 export const Pill = ({ text }: { text: string }) => <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${tone[text] ?? "bg-muted text-muted-foreground"}`}>{text}</span>;
 
@@ -17,7 +18,7 @@ const roleTone: Record<Role, string> = {
   candidate: "bg-slate-500/10 text-slate-600 dark:text-slate-300", recruiter: "bg-blue-500/10 text-blue-600", moderator: "bg-amber-500/10 text-amber-600",
   admin: "bg-purple-500/10 text-purple-600", superadmin: "bg-red-500/10 text-red-600",
 };
-export const RoleBadge = ({ role }: { role: Role }) => <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${roleTone[role]}`}>{ROLE_LABEL[role]}</span>;
+export const RoleBadge = ({ role, label }: { role: Role; label?: string }) => <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${roleTone[role]}`}>{label ?? ROLE_LABEL[role]}</span>;
 
 export function PageHeader({ title, desc, children }: { title: string; desc?: string; children?: React.ReactNode }) {
   return (

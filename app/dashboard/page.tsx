@@ -4,7 +4,7 @@ import Link from "next/link";
 import { BadgeCheck, Ban, Briefcase, CalendarCheck, CheckCircle2, Clock, FileText, ShieldCheck, Users, XCircle, type LucideIcon } from "lucide-react";
 import { useUser } from "@/lib/auth";
 import { getApplications, getMyJobs } from "@/lib/local";
-import { getUsers } from "@/lib/users";
+import { getUserStats, type UserStats } from "@/lib/users";
 import { PageHeader, RoleBadge, Stat } from "@/components/dashboard/ui";
 import { Button } from "@/components/ui/button";
 
@@ -19,9 +19,18 @@ const links: Record<string, [string, string][]> = {
 
 export default function Overview() {
   const { user } = useUser(); const [stats, setStats] = useState<S[]>([]);
+  const [userStats, setUserStats] = useState<UserStats>({ total: 0, staff: 0, suspended: 0 });
+  useEffect(() => {
+    if (!user || (user.role !== "admin" && user.role !== "superadmin")) return;
+    let active = true;
+    getUserStats()
+      .then((data) => { if (active) setUserStats(data); })
+      .catch(() => { if (active) setUserStats({ total: 0, staff: 0, suspended: 0 }); });
+    return () => { active = false; };
+  }, [user]);
   useEffect(() => {
     if (!user) return;
-    const apps = getApplications(), jobs = getMyJobs(), users = getUsers();
+    const apps = getApplications(), jobs = getMyJobs();
     const st = (s?: string) => s ?? "approved";
     const count = (f: (x: (typeof jobs)[number]) => boolean) => jobs.filter(f).length;
     const mine = apps.filter((a) => a.email === user.email);
@@ -46,20 +55,20 @@ export default function Overview() {
         { label: "Total jobs", value: jobs.length, icon: Briefcase },
       ],
       admin: [
-        { label: "Users", value: users.length, icon: Users },
+        { label: "Users", value: userStats.total, icon: Users },
         { label: "Jobs", value: jobs.length, icon: Briefcase, color: "text-blue-600 bg-blue-500/10" },
         { label: "Applications", value: apps.length, icon: FileText, color: "text-purple-600 bg-purple-500/10" },
         { label: "Pending jobs", value: count((j) => st(j.status) === "pending"), icon: Clock, color: "text-amber-600 bg-amber-500/10" },
       ],
       superadmin: [
-        { label: "Total users", value: users.length, icon: Users },
-        { label: "Staff accounts", value: users.filter((u) => ["moderator", "admin", "superadmin"].includes(u.role)).length, icon: ShieldCheck, color: "text-purple-600 bg-purple-500/10" },
-        { label: "Suspended", value: users.filter((u) => u.status === "banned").length, icon: Ban, color: "text-red-600 bg-red-500/10" },
+        { label: "Total users", value: userStats.total, icon: Users },
+        { label: "Staff accounts", value: userStats.staff, icon: ShieldCheck, color: "text-purple-600 bg-purple-500/10" },
+        { label: "Suspended", value: userStats.suspended, icon: Ban, color: "text-red-600 bg-red-500/10" },
         { label: "Pending jobs", value: count((j) => st(j.status) === "pending"), icon: Clock, color: "text-amber-600 bg-amber-500/10" },
       ],
     };
     setStats(map[user.role]);
-  }, [user]);
+  }, [user, userStats]);
   if (!user) return null;
   return (
     <>

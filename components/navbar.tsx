@@ -34,10 +34,10 @@ export function Navbar() {
     links.push({ href: "/recruiter/new", label: "Post a Job" });
   }
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     setOpen(false); // menu বন্ধ করো
-    window.location.href = "/";
+    window.location.href = "/login";
   };
 
   return (
