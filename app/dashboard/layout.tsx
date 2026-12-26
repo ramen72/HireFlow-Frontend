@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Briefcase, CalendarDays, ClipboardCheck, FileText, Handshake, History, KeyRound, LayoutDashboard, PlusCircle, Settings, ShieldCheck, UserRound, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, CalendarDays, ClipboardCheck, FileText, Handshake, History, KeyRound, LayoutDashboard, PlusCircle, Settings, ShieldCheck, UserRound, CreditCard, Users, type LucideIcon } from "lucide-react";
 import { useUser, type Role } from "@/lib/auth";
 import { RoleBadge } from "@/components/dashboard/ui";
 
