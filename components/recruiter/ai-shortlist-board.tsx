@@ -513,9 +513,9 @@ function SkillChips({
         {shown.map((skill) => (
           <li
             key={skill}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${chipCls}`}
+            className={`inline-flex max-w-full items-center gap-1 break-words rounded-full px-2.5 py-0.5 text-left text-xs font-medium ${chipCls}`}
           >
-            <Icon className="h-3 w-3" aria-hidden="true" />
+            <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
             {skill}
           </li>
         ))}
@@ -538,15 +538,18 @@ function BreakdownBars({ breakdown }: { breakdown: BreakdownItem[] }) {
       </p>
       <ul className="mt-2 space-y-2">
         {breakdown.map((item) => (
-          <li key={item.label} className="flex items-center gap-3 text-sm">
-            <span className="w-36 shrink-0 truncate text-muted-foreground" title={item.label}>
+          <li
+            key={item.label}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[9rem_minmax(0,1fr)_2.5rem] sm:gap-y-0"
+          >
+            <span className="min-w-0 break-words text-muted-foreground">
               {item.label}
               {item.weightPercent !== null && (
                 <span className="text-xs"> · {item.weightPercent}% weight</span>
               )}
             </span>
             <div
-              className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+              className="order-3 col-span-2 h-1.5 overflow-hidden rounded-full bg-muted sm:order-none sm:col-span-1"
               role="progressbar"
               aria-label={`${item.label} score`}
               aria-valuenow={item.percent}
@@ -558,7 +561,7 @@ function BreakdownBars({ breakdown }: { breakdown: BreakdownItem[] }) {
                 style={{ width: `${item.percent}%` }}
               />
             </div>
-            <span className="w-10 shrink-0 text-right text-xs font-medium tabular-nums">
+            <span className="order-2 text-right text-xs font-medium tabular-nums sm:order-none">
               {item.percent}%
             </span>
           </li>
@@ -573,9 +576,9 @@ function EntryCard({ entry, rank }: { entry: ShortlistEntry; rank: number }) {
 
   return (
     <Card>
-      <CardContent className="p-5">
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="flex min-w-0 flex-1 items-start gap-3">
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex items-start gap-3 sm:gap-4">
+          <div className="flex min-w-0 flex-1 items-start gap-2 sm:gap-3">
             <RankBadge rank={rank} />
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
               {initials(entry.name)}
@@ -585,12 +588,12 @@ function EntryCard({ entry, rank }: { entry: ShortlistEntry; rank: number }) {
                 {entry.applicationId ? (
                   <Link
                     href={`/recruiter/applications/${entry.applicationId}`}
-                    className="font-semibold hover:underline"
+                    className="break-words font-semibold hover:underline"
                   >
                     {entry.name}
                   </Link>
                 ) : (
-                  <span className="font-semibold">{entry.name}</span>
+                  <span className="break-words font-semibold">{entry.name}</span>
                 )}
                 {entry.status && <Pill text={entry.status} />}
                 {entry.insufficientData ? (
@@ -608,7 +611,7 @@ function EntryCard({ entry, rank }: { entry: ShortlistEntry; rank: number }) {
                 )}
               </div>
               {entry.headline && (
-                <p className="mt-0.5 truncate text-sm text-muted-foreground">{entry.headline}</p>
+                <p className="mt-0.5 break-words text-sm leading-snug text-muted-foreground">{entry.headline}</p>
               )}
               {entry.applicationId && (
                 <Button asChild size="sm" variant="outline" className="mt-2">
@@ -623,7 +626,7 @@ function EntryCard({ entry, rank }: { entry: ShortlistEntry; rank: number }) {
         {(entry.explanation || entry.matched.length > 0 || entry.missing.length > 0 || entry.breakdown.length > 0) && (
           <div className="mt-4 space-y-4 border-t pt-4">
             {entry.explanation && (
-              <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+              <p className="whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground">
                 {entry.explanation}
               </p>
             )}
@@ -649,13 +652,13 @@ function BoardSkeleton() {
     <div className="space-y-3" aria-busy="true" aria-label="Loading AI shortlist">
       {[0, 1, 2].map((index) => (
         <Card key={index}>
-          <CardContent className="p-5">
+          <CardContent className="p-4 sm:p-5">
             <div className="flex items-start gap-3">
               <Skeleton className="h-7 w-7 rounded-full" />
               <Skeleton className="h-10 w-10 rounded-full" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-3 w-56" />
+                <Skeleton className="h-3 w-full max-w-56" />
               </div>
               <Skeleton className="h-16 w-16 rounded-full" />
             </div>
@@ -808,7 +811,7 @@ export function AiShortlistBoard({
 
   const runButton = (label: string, size: "sm" | "default" = "sm") =>
     canRun ? (
-      <Button type="button" size={size} onClick={() => void handleRun()} disabled={running || loading || isRunningStatus}>
+      <Button type="button" size={size} className="w-full sm:w-auto" onClick={() => void handleRun()} disabled={running || loading || isRunningStatus}>
         {running ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Running…
@@ -824,11 +827,11 @@ export function AiShortlistBoard({
   return (
     <section aria-label="AI shortlist" className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+        <div className="flex min-w-0 items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <Sparkles className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-lg font-semibold leading-tight">AI shortlist</h2>
             <p className="text-sm text-muted-foreground">
               Applicants ranked by match score for this role. {CREDIT}.
@@ -869,7 +872,7 @@ export function AiShortlistBoard({
           </Button>
         </div>
       ) : isInsufficient && entries.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-amber-500/40 bg-amber-500/5 p-10 text-center">
+        <div className="rounded-xl border border-dashed border-amber-500/40 bg-amber-500/5 p-6 text-center sm:p-10">
           <AlertCircle className="mx-auto h-8 w-8 text-amber-600" aria-hidden="true" />
           <h3 className="mt-3 font-semibold">Not enough data to rank candidates yet</h3>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
@@ -881,7 +884,7 @@ export function AiShortlistBoard({
           <p className="mt-4 text-xs text-muted-foreground">{CREDIT}</p>
         </div>
       ) : entries.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center">
+        <div className="rounded-xl border border-dashed p-6 text-center sm:p-10">
           <Sparkles className="mx-auto h-8 w-8 text-primary" aria-hidden="true" />
           <h3 className="mt-3 font-semibold">
             {hasRun ? "No candidates were ranked" : "No AI shortlist yet"}
@@ -945,7 +948,7 @@ export function AiShortlistBoard({
           </ol>
 
           {view && (
-            <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+            <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <span>
                 Showing {from}–{to} of {view.total}{" "}
                 {view.total === 1 ? "candidate" : "candidates"}

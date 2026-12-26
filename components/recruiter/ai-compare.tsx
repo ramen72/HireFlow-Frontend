@@ -89,7 +89,7 @@ function ChipRow({ label, values, tone }: { label: string; values: string[]; ton
       <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
       <div className="flex flex-wrap gap-1.5">
         {values.map((value) => (
-          <span key={value} className={`rounded-full px-2.5 py-0.5 text-xs ${tone}`}>
+          <span key={value} className={`max-w-full break-words rounded-full px-2.5 py-0.5 text-xs ${tone}`}>
             {value}
           </span>
         ))}
@@ -117,7 +117,7 @@ function BulletList({
         {values.map((value) => (
           <li key={value} className="flex items-start gap-2">
             <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${iconClass}`} />
-            <span>{value}</span>
+            <span className="min-w-0 break-words">{value}</span>
           </li>
         ))}
       </ul>
@@ -129,7 +129,7 @@ function FactRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-3 py-1.5 text-sm">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-medium">{value}</dd>
+      <dd className="min-w-0 break-words text-right font-medium">{value}</dd>
     </div>
   );
 }
@@ -229,7 +229,7 @@ export function AiCompare({
           </p>
         </div>
         {onClear && merged.length > 0 && (
-          <Button type="button" size="sm" variant="ghost" onClick={onClear}>
+          <Button type="button" size="sm" variant="ghost" className="w-full sm:w-auto" onClick={onClear}>
             Clear comparison
           </Button>
         )}
@@ -268,20 +268,20 @@ export function AiCompare({
 
             return (
               <Card key={row.applicationId} className={isTop ? "border-primary/50 ring-1 ring-primary/30" : undefined}>
-                <CardHeader className="pb-3">
+                <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-start gap-3">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
                         {initials(name)}
                       </div>
                       <div className="min-w-0">
-                        <CardTitle className="truncate text-base">
+                        <CardTitle className="break-words text-base leading-snug">
                           <Link href={`/recruiter/applications/${row.applicationId}`} className="hover:underline">
                             {name}
                           </Link>
                         </CardTitle>
                         {headline ? (
-                          <p className="mt-0.5 truncate text-sm text-muted-foreground">{headline}</p>
+                          <p className="mt-0.5 break-words text-sm leading-snug text-muted-foreground">{headline}</p>
                         ) : null}
                       </div>
                     </div>
@@ -308,7 +308,7 @@ export function AiCompare({
                     )}
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
                   {score != null ? (
                     <div>
                       <div className="flex items-end justify-between">
@@ -335,7 +335,7 @@ export function AiCompare({
                   )}
 
                   {row.summary?.trim() ? (
-                    <p className="text-sm leading-relaxed text-muted-foreground">{row.summary.trim()}</p>
+                    <p className="break-words text-sm leading-relaxed text-muted-foreground">{row.summary.trim()}</p>
                   ) : null}
 
                   <dl className="divide-y border-y">

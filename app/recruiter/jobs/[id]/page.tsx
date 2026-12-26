@@ -300,7 +300,7 @@ function JobDetail() {
   }
 
   const applicantsTabClass = (value: "applicants" | "ai") =>
-    `inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-medium transition ${
+    `inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-sm font-medium transition sm:flex-none sm:px-3.5 ${
       applicantsTab === value
         ? "bg-primary text-primary-foreground shadow-sm"
         : "text-muted-foreground hover:text-foreground"
@@ -393,7 +393,7 @@ function JobDetail() {
                 </p>
               </div>
               <div
-                className="mb-4 inline-flex rounded-lg border bg-card p-1"
+                className="mb-4 flex w-full rounded-lg border bg-card p-1 sm:inline-flex sm:w-auto"
                 role="tablist"
                 aria-label="Applicants views"
               >
@@ -440,8 +440,8 @@ function JobDetail() {
                   {/* Compare picker + bulk read the same ranking via lib/ai-shortlist;
                       refresh after running/re-running the board above. */}
                   <div className="rounded-xl border bg-card p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                      <div className="min-w-0">
                         <p className="text-sm font-semibold">
                           Pick 2–{MAX_COMPARE_CANDIDATES} to compare ({compareIds.length}/
                           {MAX_COMPARE_CANDIDATES} selected)
@@ -456,6 +456,7 @@ function JobDetail() {
                         type="button"
                         size="sm"
                         variant="outline"
+                        className="w-full sm:w-auto"
                         disabled={rankedLoading}
                         onClick={() => void loadRanked()}
                       >
@@ -483,7 +484,7 @@ function JobDetail() {
                           return (
                             <li key={row.applicationId}>
                               <label
-                                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm transition ${
+                                className={`flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm transition ${
                                   checked ? "border-primary/50 bg-primary/5" : "hover:bg-muted/40"
                                 } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
                               >
@@ -497,11 +498,11 @@ function JobDetail() {
                                 <span className="w-8 shrink-0 font-semibold text-muted-foreground">
                                   #{row.rank}
                                 </span>
-                                <span className="min-w-0 flex-1 truncate font-medium">
+                                <span className="min-w-0 flex-1 basis-32 break-words font-medium">
                                   {row.candidate.fullName}
                                 </span>
                                 <Pill text={APPLICATION_STATUS_LABEL[row.status]} />
-                                <span className="shrink-0 font-semibold tabular-nums">
+                                <span className="ml-auto shrink-0 font-semibold tabular-nums">
                                   {row.aiScore ? `${Math.round(row.aiScore.overallScore)}/100` : "—"}
                                 </span>
                               </label>
@@ -514,8 +515,8 @@ function JobDetail() {
 
                   {canManageStages && (
                     <div className="rounded-xl border bg-card p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
+                      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                        <div className="min-w-0">
                           <p className="text-sm font-semibold">Bulk shortlist top candidates</p>
                           <p className="mt-0.5 text-sm text-muted-foreground">
                             {rankedApplicants.length === 0
@@ -523,7 +524,7 @@ function JobDetail() {
                               : `Move the AI top ${bulkTopN} to Shortlisted. You confirm first, and nobody is rejected.`}
                           </p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                           <label className="inline-flex items-center gap-2 text-sm">
                             <span className="text-muted-foreground">Top</span>
                             <select
@@ -545,6 +546,7 @@ function JobDetail() {
                           <Button
                             type="button"
                             size="sm"
+                            className="h-auto min-h-9 flex-1 whitespace-normal py-2 sm:flex-none"
                             disabled={bulkBusy || bulkEligible.length === 0}
                             onClick={() => setBulkConfirmOpen(true)}
                           >
@@ -582,8 +584,8 @@ function JobDetail() {
                             Candidates outside the top {bulkTopN} stay exactly as they are. This never
                             rejects anyone, and each move is recorded in the candidate&apos;s timeline.
                           </p>
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            <Button type="button" size="sm" disabled={bulkBusy} onClick={() => void runBulkShortlist()}>
+                          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                            <Button type="button" size="sm" className="w-full sm:w-auto" disabled={bulkBusy} onClick={() => void runBulkShortlist()}>
                               {bulkBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                               Confirm shortlist
                             </Button>
@@ -591,6 +593,7 @@ function JobDetail() {
                               type="button"
                               size="sm"
                               variant="ghost"
+                              className="w-full sm:w-auto"
                               disabled={bulkBusy}
                               onClick={() => setBulkConfirmOpen(false)}
                             >

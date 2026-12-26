@@ -108,9 +108,9 @@ function SkillChips({
           {values.map((value) => (
             <span
               key={value}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${tone}`}
+              className={`inline-flex max-w-full items-center gap-1 break-words rounded-full px-2.5 py-0.5 text-left text-xs font-medium ${tone}`}
             >
-              <Icon className="h-3 w-3" aria-hidden />
+              <Icon className="h-3 w-3 shrink-0" aria-hidden />
               {value}
             </span>
           ))}
@@ -127,7 +127,7 @@ function BulletList({ label, values }: { label: string; values: string[] }) {
       <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
       <ul className="list-disc space-y-1 pl-5 text-sm">
         {values.map((value) => (
-          <li key={value}>{value}</li>
+          <li key={value} className="break-words">{value}</li>
         ))}
       </ul>
     </div>
@@ -368,7 +368,7 @@ export function AiScoreCard({ score, applicationId, onFeedbackSubmitted, classNa
                 <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Why this score
                 </p>
-                <p className="text-sm">{score.summary}</p>
+                <p className="break-words text-sm">{score.summary}</p>
               </div>
             )}
             <div className="grid gap-4 sm:grid-cols-2">
