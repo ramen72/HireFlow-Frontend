@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Briefcase, CalendarDays, FileText, Handshake, History, KeyRound, LayoutDashboard, PlusCircle, Settings, ShieldCheck, UserRound, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, CalendarDays,CreditCard, FileText, Handshake, History, KeyRound, LayoutDashboard, PlusCircle, Settings, ShieldCheck, UserRound, Users, type LucideIcon } from "lucide-react";
 import { useUser, type Role } from "@/lib/auth";
 import { RoleBadge } from "@/components/dashboard/ui";
 
@@ -18,6 +18,7 @@ const nav: { href: string; label: string; icon: LucideIcon; roles: Role[] }[] = 
   { href: "/recruiter/new", label: "Post a job", icon: PlusCircle, roles: ["recruiter", "admin", "superadmin"] },
   { href: "/dashboard/jobs", label: "Jobs", icon: ShieldCheck, roles: ["moderator", "admin", "superadmin"] },
   { href: "/dashboard/users", label: "Users", icon: Users, roles: ["admin", "superadmin"] },
+  { href: "/dashboard/billing", label: "Billing", icon: CreditCard, roles: ["recruiter", "admin", "superadmin"] },
   { href: "/dashboard/logs", label: "Activity log", icon: History, roles: ["admin", "superadmin"] },
   { href: "/dashboard/settings", label: "Settings", icon: Settings, roles: ["superadmin"] },
 ];
