@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Briefcase, CalendarDays, FileText, Handshake, History, KeyRound, LayoutDashboard, PlusCircle, Settings, ShieldCheck, UserRound, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, CalendarDays, ClipboardCheck, FileText, Handshake, History, KeyRound, LayoutDashboard, PlusCircle, Settings, ShieldCheck, UserRound, Users, type LucideIcon } from "lucide-react";
 import { useUser, type Role } from "@/lib/auth";
 import { RoleBadge } from "@/components/dashboard/ui";
 
@@ -15,6 +15,8 @@ const nav: { href: string; label: string; icon: LucideIcon; roles: Role[] }[] = 
   { href: "/dashboard/offers", label: "Offers", icon: Handshake, roles: ["candidate"] },
   { href: "/dashboard/security", label: "Security", icon: KeyRound, roles: ALL },
   { href: "/recruiter", label: "Recruiting workspace", icon: Briefcase, roles: ["recruiter", "admin", "superadmin"] },
+  { href: "/recruiter/interviews", label: "Interviews", icon: CalendarDays, roles: ["recruiter", "admin", "superadmin"] },
+  { href: "/recruiter/scorecards", label: "Scorecards", icon: ClipboardCheck, roles: ["recruiter", "admin", "superadmin"] },
   { href: "/recruiter/new", label: "Post a job", icon: PlusCircle, roles: ["recruiter", "admin", "superadmin"] },
   { href: "/dashboard/jobs", label: "Jobs", icon: ShieldCheck, roles: ["moderator", "admin", "superadmin"] },
   { href: "/dashboard/users", label: "Users", icon: Users, roles: ["admin", "superadmin"] },
@@ -29,7 +31,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const items = nav.filter((n) => n.roles.includes(user.role));
   const active = (h: string) => {
     if (h === "/recruiter") {
-      return path === "/recruiter" || path.startsWith("/recruiter/jobs") || path.startsWith("/recruiter/applications");
+      return (
+        path === "/recruiter" ||
+        path.startsWith("/recruiter/jobs") ||
+        path.startsWith("/recruiter/applications")
+      );
     }
     if (h === "/dashboard" || h === "/recruiter/new") return path === h;
     return path === h || path.startsWith(`${h}/`);

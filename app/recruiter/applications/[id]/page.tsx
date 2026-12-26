@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Briefcase, ExternalLink, FileText, Mail, MapPin, Phone, Star } from "lucide-react";
+import { ArrowLeft, Briefcase, CalendarPlus, ExternalLink, FileText, Mail, MapPin, Phone, Star } from "lucide-react";
 import { RequireRole } from "@/components/require-role";
 import { useUser } from "@/lib/auth";
 import { useActiveOrganization } from "@/lib/organizations";
@@ -19,9 +19,16 @@ import {
   type RecruiterApplicationDetail,
   type RecruiterApplication,
 } from "@/lib/recruiter";
+import {
+  CANDIDATE_RESPONSE_LABEL,
+  INTERVIEW_STATUS_LABEL,
+  canManageInterviews,
+} from "@/lib/interviews";
 import { Empty, ErrorState, Loading, PageHeader, Pill } from "@/components/dashboard/ui";
 import { StageControls } from "@/components/recruiter/stage-controls";
+import { InterviewForm } from "@/components/recruiter/interview-form";
 import { RecruiterResumeButton } from "@/components/recruiter/recruiter-resume-button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const INTERVIEW_MODE_LABEL: Record<string, string> = {
@@ -69,6 +76,7 @@ function ApplicationDetail() {
   const [app, setApp] = useState<RecruiterApplicationDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showSchedule, setShowSchedule] = useState(false);
 
   const activeOrgId = org.active?.id ?? null;
 
@@ -94,6 +102,7 @@ function ApplicationDetail() {
   const canManageStages = ["ORGANIZATION_ADMIN", "SUPER_ADMIN", "RECRUITER", "HR", "HIRING_MANAGER"].includes(
     backendRole
   );
+  const canScheduleInterview = canManageInterviews(backendRole);
 
   const backLink = (
     <Link
@@ -146,9 +155,14 @@ function ApplicationDetail() {
   }
 
   const candidate = app.candidate;
-  const pendingReschedule = app.interviews
-    .flatMap((interview) => interview.rescheduleRequests)
-    .find((request) => request.status === "PENDING");
+  const pendingInterview = app.interviews.find((interview) =>
+    interview.rescheduleRequests.some((request) => request.status === "PENDING")
+  );
+  const pendingReschedule = pendingInterview?.rescheduleRequests.find(
+    (request) => request.status === "PENDING"
+  );
+  const terminalStage = ["HIRED", "REJECTED", "WITHDRAWN"].includes(app.status);
+  const canScheduleForApplication = canScheduleInterview && !terminalStage;
 
   return (
     <>
@@ -242,30 +256,76 @@ function ApplicationDetail() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Interviews</CardTitle>
-              <CardDescription>Scheduled interviews for this application.</CardDescription>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <CardTitle className="text-base">Interviews</CardTitle>
+                  <CardDescription>
+                    Schedule interviews with the panel and manage reschedules and scorecards.
+                  </CardDescription>
+                </div>
+                {canScheduleForApplication && !showSchedule ? (
+                  <Button type="button" size="sm" onClick={() => setShowSchedule(true)}>
+                    <CalendarPlus className="h-3.5 w-3.5" /> Schedule interview
+                  </Button>
+                ) : null}
+              </div>
             </CardHeader>
             <CardContent>
-              {pendingReschedule ? (
+              {showSchedule ? (
+                <div className="mb-4 rounded-lg border bg-muted/20 p-4">
+                  <p className="mb-3 text-sm font-medium">Schedule a new interview</p>
+                  <InterviewForm
+                    applicationId={app.id}
+                    onSaved={() => {
+                      setShowSchedule(false);
+                      void load();
+                    }}
+                    onCancel={() => setShowSchedule(false)}
+                  />
+                </div>
+              ) : null}
+              {pendingReschedule && pendingInterview ? (
                 <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
-                  <p className="font-medium">Candidate requested a reschedule</p>
-                  <p className="mt-0.5 text-muted-foreground">
-                    Proposed {formatDateTime(pendingReschedule.proposedAt)}
-                    {pendingReschedule.reason ? ` — ${pendingReschedule.reason}` : ""}
-                  </p>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="font-medium">Candidate requested a reschedule</p>
+                      <p className="mt-0.5 text-muted-foreground">
+                        Proposed {formatDateTime(pendingReschedule.proposedAt)}
+                        {pendingReschedule.reason ? ` — ${pendingReschedule.reason}` : ""}
+                      </p>
+                    </div>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/recruiter/interviews/${pendingInterview.id}`}>Review reschedule</Link>
+                    </Button>
+                  </div>
                 </div>
               ) : null}
               {app.interviews.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No interviews scheduled yet.</p>
+                <p className="text-sm text-muted-foreground">
+                  No interviews scheduled yet.
+                  {canScheduleForApplication ? " Use “Schedule interview” to book a time." : ""}
+                </p>
               ) : (
                 <ul className="space-y-3">
                   {app.interviews.map((interview) => (
                     <li key={interview.id} className="rounded-lg border p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-medium">{interview.title}</p>
+                        <Link
+                          href={`/recruiter/interviews/${interview.id}`}
+                          className="font-medium hover:underline"
+                        >
+                          {interview.title}
+                        </Link>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <Pill text={titleCase(interview.status)} />
-                          <Pill text={titleCase(interview.candidateResponse)} />
+                          <Pill text={INTERVIEW_STATUS_LABEL[interview.status] ?? titleCase(interview.status)} />
+                          {interview.status === "SCHEDULED" ? (
+                            <Pill
+                              text={
+                                CANDIDATE_RESPONSE_LABEL[interview.candidateResponse] ??
+                                titleCase(interview.candidateResponse)
+                              }
+                            />
+                          ) : null}
                         </div>
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">
@@ -277,6 +337,11 @@ function ApplicationDetail() {
                           Panel: {interview.panelists.map((panelist) => panelist.user.name).join(", ")}
                         </p>
                       ) : null}
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        <Button asChild size="sm" variant="outline">
+                          <Link href={`/recruiter/interviews/${interview.id}`}>Open interview</Link>
+                        </Button>
+                      </div>
                     </li>
                   ))}
                 </ul>
