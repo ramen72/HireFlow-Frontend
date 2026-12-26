@@ -11,7 +11,7 @@ const tone: Record<string, string> = {
   Applied: "bg-blue-500/10 text-blue-600", Shortlisted: "bg-purple-500/10 text-purple-600", Interview: "bg-amber-500/10 text-amber-600",
   Offer: "bg-cyan-500/10 text-cyan-600", Hired: "bg-green-500/10 text-green-600", Rejected: "bg-red-500/10 text-red-600",
   pending: "bg-amber-500/10 text-amber-600", approved: "bg-green-500/10 text-green-600", rejected: "bg-red-500/10 text-red-600",
-  active: "bg-green-500/10 text-green-600", banned: "bg-red-500/10 text-red-600",
+  active: "bg-green-500/10 text-green-600", Active: "bg-green-500/10 text-green-600", banned: "bg-red-500/10 text-red-600",
   blocked: "bg-red-500/10 text-red-600", deleted: "bg-muted text-muted-foreground",
   Screening: "bg-sky-500/10 text-sky-600", Withdrawn: "bg-muted text-muted-foreground",
   Scheduled: "bg-amber-500/10 text-amber-600", Completed: "bg-muted text-muted-foreground", Cancelled: "bg-red-500/10 text-red-600",
@@ -20,6 +20,8 @@ const tone: Record<string, string> = {
   Accepted: "bg-green-500/10 text-green-600", Expired: "bg-muted text-muted-foreground", Draft: "bg-muted text-muted-foreground",
   Approved: "bg-green-500/10 text-green-600", Published: "bg-green-500/10 text-green-600", Paused: "bg-amber-500/10 text-amber-600",
   Closed: "bg-red-500/10 text-red-600", Archived: "bg-muted text-muted-foreground",
+  "Strong hire": "bg-green-500/10 text-green-600", Hire: "bg-green-500/10 text-green-600", Maybe: "bg-amber-500/10 text-amber-600",
+  "No hire": "bg-red-500/10 text-red-600", "Strong no hire": "bg-red-500/10 text-red-600",
 };
 export const Pill = ({ text }: { text: string }) => <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${tone[text] ?? "bg-muted text-muted-foreground"}`}>{text}</span>;
 

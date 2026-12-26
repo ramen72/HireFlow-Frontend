@@ -33,16 +33,26 @@ const candidateLinks: [string, string][] = [
 ];
 
 const staffLinks: Record<string, [string, string][]> = {
-  recruiter: [["Recruiting workspace", "/recruiter"], ["Post a job", "/recruiter/new"], ["Security", "/dashboard/security"]],
+  recruiter: [
+    ["Recruiting workspace", "/recruiter"],
+    ["Interviews", "/recruiter/interviews"],
+    ["Scorecards", "/recruiter/scorecards"],
+    ["Post a job", "/recruiter/new"],
+    ["Security", "/dashboard/security"],
+  ],
   moderator: [["Jobs", "/dashboard/jobs"], ["Security", "/dashboard/security"]],
   admin: [
     ["Recruiting workspace", "/recruiter"],
+    ["Interviews", "/recruiter/interviews"],
+    ["Scorecards", "/recruiter/scorecards"],
     ["Jobs", "/dashboard/jobs"],
     ["Manage users", "/dashboard/users"],
     ["Security", "/dashboard/security"],
   ],
   superadmin: [
     ["Recruiting workspace", "/recruiter"],
+    ["Interviews", "/recruiter/interviews"],
+    ["Scorecards", "/recruiter/scorecards"],
     ["Jobs", "/dashboard/jobs"],
     ["Manage users", "/dashboard/users"],
     ["Security", "/dashboard/security"],
