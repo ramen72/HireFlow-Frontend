@@ -107,6 +107,9 @@ export type RecruiterJob = {
   responsibilities: string | null;
   requirements: string | null;
   qualifications: string | null;
+  /** Skill lists used by AI shortlisting; empty when none were set. */
+  requiredSkills: string[];
+  preferredSkills: string[];
   employmentType: string;
   workplaceType: string;
   experienceLevel: string;
@@ -134,7 +137,11 @@ export type RecruiterJob = {
   createdBy?: { id: string; name: string } | null;
 };
 
-export type JobInput = Record<string, unknown>;
+/** Create/update payload; skill lists are sent as string arrays (possibly empty to clear). */
+export type JobInput = Record<string, unknown> & {
+  requiredSkills?: string[];
+  preferredSkills?: string[];
+};
 
 export type JobHistoryRow = {
   id: string;
