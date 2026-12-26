@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Briefcase, CalendarPlus, ExternalLink, FileText, Mail, MapPin, Phone, Star } from "lucide-react";
+import { ArrowLeft, Briefcase, CalendarPlus, ExternalLink, FileText, GraduationCap, Mail, MapPin, Phone, Star } from "lucide-react";
 import { RequireRole } from "@/components/require-role";
 import { useUser } from "@/lib/auth";
 import { useActiveOrganization } from "@/lib/organizations";
 import { getErrorMessage } from "@/lib/http";
 import { formatBytes } from "@/lib/files";
-import { formatDate, formatDateTime } from "@/lib/candidate-portal";
+import { formatDate, formatDateTime, formatMonthRange } from "@/lib/candidate-portal";
 import {
   APPLICATION_STATUS_LABEL,
   applicationStatusLabel,
@@ -155,6 +155,8 @@ function ApplicationDetail() {
   }
 
   const candidate = app.candidate;
+  const experiences = candidate.experiences ?? [];
+  const education = candidate.education ?? [];
   const pendingInterview = app.interviews.find((interview) =>
     interview.rescheduleRequests.some((request) => request.status === "PENDING")
   );
@@ -253,6 +255,77 @@ function ApplicationDetail() {
               </CardContent>
             </Card>
           ) : null}
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Briefcase className="h-4 w-4 text-muted-foreground" /> Work experience
+              </CardTitle>
+              <CardDescription>Roles listed on the candidate&apos;s profile.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {experiences.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No work experience listed.</p>
+              ) : (
+                <ul className="space-y-4">
+                  {experiences.map((item) => {
+                    const range = formatMonthRange(item.startDate, item.endDate, item.isCurrent);
+                    return (
+                      <li key={item.id} className="border-l-2 border-muted pl-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                          <p className="text-sm font-medium">{item.title}</p>
+                          {range ? <p className="text-xs text-muted-foreground">{range}</p> : null}
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {[item.company, item.location].filter(Boolean).join(" · ")}
+                        </p>
+                        {item.description ? (
+                          <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                            {item.description}
+                          </p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <GraduationCap className="h-4 w-4 text-muted-foreground" /> Education
+              </CardTitle>
+              <CardDescription>Degrees and programs listed on the candidate&apos;s profile.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {education.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No education listed.</p>
+              ) : (
+                <ul className="space-y-4">
+                  {education.map((item) => {
+                    const range = formatMonthRange(item.startDate, item.endDate, false);
+                    const subtitle = [item.degree, item.fieldOfStudy].filter(Boolean).join(", ");
+                    return (
+                      <li key={item.id} className="border-l-2 border-muted pl-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                          <p className="text-sm font-medium">{item.institution}</p>
+                          {range ? <p className="text-xs text-muted-foreground">{range}</p> : null}
+                        </div>
+                        {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
+                        {item.description ? (
+                          <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                            {item.description}
+                          </p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>

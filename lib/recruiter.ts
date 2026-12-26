@@ -155,6 +155,37 @@ export type RecruiterResume = {
   createdAt: string;
 };
 
+export type RecruiterExperience = {
+  id: string;
+  candidateId: string;
+  company: string;
+  title: string;
+  location: string | null;
+  /** YYYY-MM */
+  startDate: string | null;
+  /** YYYY-MM */
+  endDate: string | null;
+  isCurrent: boolean;
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type RecruiterEducation = {
+  id: string;
+  candidateId: string;
+  institution: string;
+  degree: string | null;
+  fieldOfStudy: string | null;
+  /** YYYY-MM */
+  startDate: string | null;
+  /** YYYY-MM */
+  endDate: string | null;
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type RecruiterCandidate = {
   id: string;
   fullName: string;
@@ -168,6 +199,8 @@ export type RecruiterCandidate = {
   linkedinUrl?: string | null;
   portfolioUrl?: string | null;
   status: string;
+  experiences?: RecruiterExperience[];
+  education?: RecruiterEducation[];
 };
 
 export type RecruiterApplication = {

@@ -26,6 +26,141 @@ export type PortalResume = {
   createdAt: string;
 };
 
+export type PortalExperience = {
+  id: string;
+  candidateId: string;
+  company: string;
+  title: string;
+  location: string | null;
+  /** YYYY-MM */
+  startDate: string | null;
+  /** YYYY-MM */
+  endDate: string | null;
+  isCurrent: boolean;
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PortalEducation = {
+  id: string;
+  candidateId: string;
+  institution: string;
+  degree: string | null;
+  fieldOfStudy: string | null;
+  /** YYYY-MM */
+  startDate: string | null;
+  /** YYYY-MM */
+  endDate: string | null;
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PortalExperienceInput = {
+  company: string;
+  title: string;
+  location?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  isCurrent?: boolean;
+  description?: string | null;
+};
+
+export type PortalEducationInput = {
+  institution: string;
+  degree?: string | null;
+  fieldOfStudy?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  description?: string | null;
+};
+
+export type ParsedResumeExperience = {
+  company: string;
+  title: string;
+  location?: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  isCurrent?: boolean;
+  description?: string;
+};
+
+export type ParsedResumeEducation = {
+  institution: string;
+  degree?: string;
+  fieldOfStudy?: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  description?: string;
+};
+
+/** Suggestions parsed from a resume; nothing is applied until the candidate confirms. */
+export type ParsedResumeDraft = {
+  fullName?: string;
+  phone?: string;
+  location?: string;
+  headline?: string;
+  summary?: string;
+  skills?: string[];
+  experienceYears?: number;
+  linkedinUrl?: string;
+  portfolioUrl?: string;
+  experiences?: ParsedResumeExperience[];
+  education?: ParsedResumeEducation[];
+};
+
+export type PortalParseDraft = {
+  id: string;
+  candidateId: string;
+  resumeId: string | null;
+  parser: "DETERMINISTIC" | "AI" | "HYBRID";
+  status: "PENDING_REVIEW" | "APPLIED" | "DISMISSED" | "SUPERSEDED";
+  draft: ParsedResumeDraft;
+  warnings: string[];
+  resume: { id: string; originalName: string } | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+};
+
+export const PARSE_DRAFT_PROFILE_FIELDS = [
+  "fullName",
+  "phone",
+  "location",
+  "headline",
+  "summary",
+  "skills",
+  "experienceYears",
+  "linkedinUrl",
+  "portfolioUrl",
+] as const;
+
+export type ParseDraftProfileField = (typeof PARSE_DRAFT_PROFILE_FIELDS)[number];
+
+export type ApplyParseDraftInput = {
+  profileFields?: ParseDraftProfileField[];
+  experienceIndices?: number[];
+  educationIndices?: number[];
+};
+
+export type ApplyParseDraftResult = {
+  profile: PortalProfile;
+  applied: {
+    profileFields: ParseDraftProfileField[];
+    experiences: number;
+    education: number;
+    skippedExperiences: number;
+    skippedEducation: number;
+  };
+};
+
+export type PortalResumeUploadResult = {
+  resume: PortalResume;
+  parseDraft: PortalParseDraft | null;
+  parseMessage: string | null;
+};
+
 /** The authenticated candidate's single platform-wide profile. */
 export type PortalProfile = {
   id: string;
@@ -44,6 +179,9 @@ export type PortalProfile = {
   createdAt: string;
   updatedAt: string;
   resumes: PortalResume[];
+  experiences: PortalExperience[];
+  education: PortalEducation[];
+  parseDraft: PortalParseDraft | null;
 };
 
 export type PortalProfileUpdate = {
@@ -266,16 +404,90 @@ export async function updateMyProfile(id: string, input: PortalProfileUpdate): P
   return data.profile;
 }
 
-export async function uploadResume(profileId: string, file: File): Promise<PortalResume> {
+export async function uploadResume(profileId: string, file: File): Promise<PortalResumeUploadResult> {
   const form = new FormData();
   form.append("resume", file);
-  const data = await api.post<{ resume: PortalResume }>(`/candidate/profiles/${encodeURIComponent(profileId)}/resumes`, form);
-  return data.resume;
+  return api.post<PortalResumeUploadResult>(`/candidate/profiles/${encodeURIComponent(profileId)}/resumes`, form);
 }
 
 export async function downloadResume(profileId: string, resumeId: string): Promise<{ blob: Blob; filename: string | null }> {
   return api.download(
     `/candidate/profiles/${encodeURIComponent(profileId)}/resumes/${encodeURIComponent(resumeId)}/download`
+  );
+}
+
+export async function createExperience(
+  profileId: string,
+  input: PortalExperienceInput
+): Promise<PortalExperience> {
+  const data = await api.post<{ experience: PortalExperience }>(
+    `/candidate/profiles/${encodeURIComponent(profileId)}/experiences`,
+    input
+  );
+  return data.experience;
+}
+
+export async function updateExperience(
+  profileId: string,
+  experienceId: string,
+  input: Partial<PortalExperienceInput>
+): Promise<PortalExperience> {
+  const data = await api.patch<{ experience: PortalExperience }>(
+    `/candidate/profiles/${encodeURIComponent(profileId)}/experiences/${encodeURIComponent(experienceId)}`,
+    input
+  );
+  return data.experience;
+}
+
+export async function deleteExperience(profileId: string, experienceId: string): Promise<void> {
+  await api.delete(`/candidate/profiles/${encodeURIComponent(profileId)}/experiences/${encodeURIComponent(experienceId)}`);
+}
+
+export async function createEducation(
+  profileId: string,
+  input: PortalEducationInput
+): Promise<PortalEducation> {
+  const data = await api.post<{ education: PortalEducation }>(
+    `/candidate/profiles/${encodeURIComponent(profileId)}/education`,
+    input
+  );
+  return data.education;
+}
+
+export async function updateEducation(
+  profileId: string,
+  educationId: string,
+  input: Partial<PortalEducationInput>
+): Promise<PortalEducation> {
+  const data = await api.patch<{ education: PortalEducation }>(
+    `/candidate/profiles/${encodeURIComponent(profileId)}/education/${encodeURIComponent(educationId)}`,
+    input
+  );
+  return data.education;
+}
+
+export async function deleteEducation(profileId: string, educationId: string): Promise<void> {
+  await api.delete(`/candidate/profiles/${encodeURIComponent(profileId)}/education/${encodeURIComponent(educationId)}`);
+}
+
+export async function applyParseDraft(
+  profileId: string,
+  draftId: string,
+  input: ApplyParseDraftInput
+): Promise<ApplyParseDraftResult> {
+  return api.post<ApplyParseDraftResult>(
+    `/candidate/profiles/${encodeURIComponent(profileId)}/parse-drafts/${encodeURIComponent(draftId)}/apply`,
+    input
+  );
+}
+
+export async function dismissParseDraft(
+  profileId: string,
+  draftId: string
+): Promise<{ profile: PortalProfile }> {
+  return api.post<{ profile: PortalProfile }>(
+    `/candidate/profiles/${encodeURIComponent(profileId)}/parse-drafts/${encodeURIComponent(draftId)}/dismiss`,
+    {}
   );
 }
 
@@ -391,4 +603,34 @@ export function formatOfferSalary(offer: Pick<PortalOfferSummary, "salary" | "cu
 
 export function formatLocation(city?: string | null, country?: string | null): string {
   return [city, country].filter(Boolean).join(", ") || "Remote";
+}
+
+/** Formats a stored YYYY-MM month string as e.g. "Jan 2021" without timezone drift. */
+export function formatMonth(value: string | null | undefined): string {
+  if (!value) return "";
+  const match = /^(\d{4})-(\d{2})$/.exec(value);
+  if (!match) return value;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  if (month < 0 || month > 11) return value;
+  return new Date(Date.UTC(year, month, 1)).toLocaleDateString(undefined, {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** Human-readable date range from YYYY-MM month strings. */
+export function formatMonthRange(
+  startDate: string | null | undefined,
+  endDate: string | null | undefined,
+  isCurrent?: boolean
+): string {
+  const start = formatMonth(startDate);
+  if (isCurrent) return start ? `${start} – Present` : "Present";
+  const end = formatMonth(endDate);
+  if (start && end) return `${start} – ${end}`;
+  if (start) return `${start} – Present`;
+  if (end) return `Until ${end}`;
+  return "";
 }

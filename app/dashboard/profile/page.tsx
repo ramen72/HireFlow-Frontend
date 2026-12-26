@@ -39,6 +39,8 @@ import {
 } from "@/lib/candidate-portal";
 import { ErrorState, Loading, PageHeader, Pill } from "@/components/dashboard/ui";
 import { ResumeDownloadButton } from "@/components/candidate/resume-download-button";
+import { EducationSection, ExperienceSection } from "@/components/candidate/profile-sections";
+import { ParseDraftReview } from "@/components/candidate/parse-draft-review";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -245,6 +247,7 @@ function Profile() {
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [resumeError, setResumeError] = useState<string | null>(null);
+  const [parseMessage, setParseMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -321,6 +324,7 @@ function Profile() {
 
   function onPickResume(event: ChangeEvent<HTMLInputElement>) {
     setResumeError(null);
+    setParseMessage(null);
     const file = event.target.files?.[0] ?? null;
     if (!file) {
       setPendingFile(null);
@@ -352,14 +356,23 @@ function Profile() {
     setUploading(true);
     setResumeError(null);
     try {
-      const resume = await uploadResume(profile.id, pendingFile);
+      const result = await uploadResume(profile.id, pendingFile);
       setProfile((prev) =>
         prev && prev.id === profile.id
-          ? { ...prev, resumes: [resume, ...prev.resumes.filter((r) => r.id !== resume.id)] }
+          ? {
+              ...prev,
+              resumes: [result.resume, ...prev.resumes.filter((r) => r.id !== result.resume.id)],
+              parseDraft: result.parseDraft ?? prev.parseDraft,
+            }
           : prev
       );
+      setParseMessage(result.parseMessage);
       resetResumePicker();
-      toast.success("Resume uploaded");
+      toast.success(
+        result.parseDraft
+          ? "Resume uploaded — review the suggested details below"
+          : "Resume uploaded"
+      );
     } catch (error) {
       const message = getErrorMessage(error);
       setResumeError(message);
@@ -666,13 +679,39 @@ function Profile() {
             </CardContent>
           </Card>
 
+          {profile.parseDraft ? (
+            <ParseDraftReview
+              key={profile.parseDraft.id}
+              profile={profile}
+              draft={profile.parseDraft}
+              onResolved={setProfile}
+            />
+          ) : null}
+
+          <ExperienceSection
+            profileId={profile.id}
+            items={profile.experiences}
+            onChange={(experiences) =>
+              setProfile((prev) => (prev ? { ...prev, experiences } : prev))
+            }
+          />
+
+          <EducationSection
+            profileId={profile.id}
+            items={profile.education}
+            onChange={(education) =>
+              setProfile((prev) => (prev ? { ...prev, education } : prev))
+            }
+          />
+
           <Card>
             <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
               <div>
                 <CardTitle className="text-lg">Resumes</CardTitle>
                 <CardDescription>
-                  PDF, DOC or DOCX · up to 5 MB. Recruiters can only access the resumes you attach
-                  to their applications, or ones their team uploads.
+                  PDF, DOC or DOCX · up to 5 MB. After upload we suggest profile details you can
+                  review before applying. Recruiters can only access the resumes you attach to
+                  their applications, or ones their team uploads.
                 </CardDescription>
               </div>
               <input
@@ -737,6 +776,16 @@ function Profile() {
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   {resumeError}
+                </p>
+              ) : null}
+
+              {parseMessage ? (
+                <p
+                  role="status"
+                  className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  {parseMessage}
                 </p>
               ) : null}
 
