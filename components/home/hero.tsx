@@ -15,11 +15,13 @@ export function Hero() {
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 lg:grid-cols-2">
         <div>
           <motion.span initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="inline-block rounded-full border bg-background/60 px-3 py-1 text-xs font-medium text-primary">🚀 10,000+ jobs updated daily</motion.span>
-          <h1 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-6xl">
+         <i>
+           <h1 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-6xl">
             {words.map((w, i) => (
               <motion.span key={i} className={`mr-3 inline-block ${w === "meant" ? "text-primary" : ""}`} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.07, duration: 0.5 }}>{w}</motion.span>
             ))}
           </h1>
+         </i>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }} className="mt-5 max-w-lg text-lg text-muted-foreground">Search thousands of openings, apply in a minute and track every stage of your application.</motion.p>
           <motion.form action="/jobs" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }} className="mt-8 flex max-w-lg gap-2 rounded-xl border bg-background p-2 shadow-lg">
             <div className="relative flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input name="q" placeholder="Job title or keyword" className="border-0 pl-9 focus-visible:ring-0" /></div>

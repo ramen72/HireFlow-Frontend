@@ -14,7 +14,7 @@ export function Navbar() {
 
   // সব link এক জায়গায় রাখলাম, যাতে desktop আর mobile-এ আলাদা করে লিখতে না হয়
   const links = [
-    { href: "/home", label: "Home" },
+    { href: "/", label: "Home" },
     { href: "/jobs", label: "Jobs" },
     { href: "/about", label: "About" },
     { href: "/contact", label: "Contact" },
@@ -43,10 +43,12 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-        <Link href="/" className="font-bold">
+       <i>
+         <Link href="/" className="font-bold">
           Hire<span className="text-primary">Flow</span>
         </Link>
 
+       </i>
         {/* Desktop menu: md এর নিচে hidden */}
         <nav className="hidden items-center gap-1 md:flex">
           {links.map((link) => (
