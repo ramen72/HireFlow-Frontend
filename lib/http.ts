@@ -1,4 +1,6 @@
-const BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1").replace(/\/+$/, "");
+const BASE = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1"
+).replace(/\/+$/, "");
 
 export type ApiErrorItem = { field?: string; message?: string };
 
@@ -14,7 +16,12 @@ export class ApiError extends Error {
   }
 }
 
-type Envelope<T> = { success: boolean; message?: string; data?: T; errors?: ApiErrorItem[] };
+type Envelope<T> = {
+  success: boolean;
+  message?: string;
+  data?: T;
+  errors?: ApiErrorItem[];
+};
 
 let accessToken: string | null = null;
 let organizationId: string | null = null;
@@ -57,7 +64,8 @@ function shouldAttemptRefresh(path: string, message: string): boolean {
 
 function fallbackMessage(status: number): string {
   if (status === 401) return "Your session has expired. Please sign in again.";
-  if (status === 429) return "Too many attempts. Please wait a few minutes and try again.";
+  if (status === 429)
+    return "Too many attempts. Please wait a few minutes and try again.";
   if (status >= 500) return "The server ran into a problem. Please try again.";
   return `Request failed (${status})`;
 }
@@ -78,13 +86,17 @@ async function refreshAccessToken(): Promise<string | null> {
       try {
         const res = await fetch(`${BASE}/auth/refresh-token`, {
           method: "POST",
-          headers: { Accept: "application/json", "Content-Type": "application/json" },
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
           credentials: "include",
           cache: "no-store",
           body: "{}",
         });
         const payload = await readEnvelope<{ accessToken?: string }>(res);
-        if (!res.ok || !payload?.success || !payload.data?.accessToken) return null;
+        if (!res.ok || !payload?.success || !payload.data?.accessToken)
+          return null;
         accessToken = payload.data.accessToken;
         return accessToken;
       } catch {
@@ -103,11 +115,16 @@ type RequestOptions = {
   retry?: boolean;
 };
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
   const { method = "GET", body, retry = true } = options;
-  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  const isFormData =
+    typeof FormData !== "undefined" && body instanceof FormData;
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
+  if (body !== undefined && !isFormData)
+    headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (organizationId) headers["x-organization-id"] = organizationId;
 
@@ -118,10 +135,18 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       headers,
       credentials: "include",
       cache: "no-store",
-      body: body === undefined ? undefined : isFormData ? (body as FormData) : JSON.stringify(body),
+      body:
+        body === undefined
+          ? undefined
+          : isFormData
+            ? (body as FormData)
+            : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, "Unable to reach the server. Check your connection and try again.");
+    throw new ApiError(
+      0,
+      "Unable to reach the server. Check your connection and try again.",
+    );
   }
 
   const payload = await readEnvelope<T>(res);
@@ -137,7 +162,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   if (!res.ok || !payload?.success) {
-    throw new ApiError(res.status, payload?.message || fallbackMessage(res.status), payload?.errors ?? []);
+    throw new ApiError(
+      res.status,
+      payload?.message || fallbackMessage(res.status),
+      payload?.errors ?? [],
+    );
   }
 
   return payload.data as T;
@@ -163,9 +192,16 @@ async function download(path: string, retry = true): Promise<DownloadResult> {
 
   let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, { headers, credentials: "include", cache: "no-store" });
+    res = await fetch(`${BASE}${path}`, {
+      headers,
+      credentials: "include",
+      cache: "no-store",
+    });
   } catch {
-    throw new ApiError(0, "Unable to reach the server. Check your connection and try again.");
+    throw new ApiError(
+      0,
+      "Unable to reach the server. Check your connection and try again.",
+    );
   }
 
   if (res.status === 401) {
@@ -178,19 +214,89 @@ async function download(path: string, retry = true): Promise<DownloadResult> {
   }
 
   if (!res.ok) {
-    const payload = await readEnvelope<{ message?: string; errors?: ApiErrorItem[] }>(res);
-    throw new ApiError(res.status, payload?.message || fallbackMessage(res.status), payload?.errors ?? []);
+    const payload = await readEnvelope<{
+      message?: string;
+      errors?: ApiErrorItem[];
+    }>(res);
+    throw new ApiError(
+      res.status,
+      payload?.message || fallbackMessage(res.status),
+      payload?.errors ?? [],
+    );
   }
 
-  return { blob: await res.blob(), filename: filenameFromDisposition(res.headers.get("Content-Disposition")) };
+  return {
+    blob: await res.blob(),
+    filename: filenameFromDisposition(res.headers.get("Content-Disposition")),
+  };
+}
+
+/** POST that returns the raw Response, so the caller can read a streamed (SSE) body. */
+async function stream(
+  path: string,
+  body: unknown,
+  signal: AbortSignal,
+  signedIn: boolean,
+  retry = true,
+): Promise<Response> {
+  if (signedIn && !accessToken) await refreshAccessToken();
+
+  const headers: Record<string, string> = {
+    Accept: "text/event-stream",
+    "Content-Type": "application/json",
+  };
+  if (signedIn && accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (signedIn && organizationId) headers["x-organization-id"] = organizationId;
+
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method: "POST",
+      headers,
+      // Guests send no cookies, so a stale cookie cannot cause a 401.
+      credentials: signedIn ? "include" : "omit",
+      cache: "no-store",
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new ApiError(
+      0,
+      "Unable to reach the server. Check your connection and try again.",
+    );
+  }
+
+  if (res.status === 401 && signedIn) {
+    if (retry) {
+      const token = await refreshAccessToken();
+      if (token) return stream(path, body, signal, signedIn, false);
+    }
+    accessToken = null;
+    sessionExpiredHandler?.();
+  }
+
+  if (!res.ok || !res.body) {
+    const payload = await readEnvelope<never>(res);
+    throw new ApiError(
+      res.status,
+      payload?.message || fallbackMessage(res.status),
+      payload?.errors ?? [],
+    );
+  }
+
+  return res;
 }
 
 export const api = {
   get: <T>(path: string) => request<T>(path),
-  post: <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body }),
-  patch: <T>(path: string, body?: unknown) => request<T>(path, { method: "PATCH", body }),
+  post: <T>(path: string, body?: unknown) =>
+    request<T>(path, { method: "POST", body }),
+  patch: <T>(path: string, body?: unknown) =>
+    request<T>(path, { method: "PATCH", body }),
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
   download,
+  stream,
 };
 
 export function getErrorMessage(error: unknown): string {
@@ -203,7 +309,13 @@ export function getFieldErrors(error: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   if (!(error instanceof ApiError)) return out;
   for (const item of error.errors) {
-    if (item && typeof item.field === "string" && item.field && typeof item.message === "string" && !out[item.field]) {
+    if (
+      item &&
+      typeof item.field === "string" &&
+      item.field &&
+      typeof item.message === "string" &&
+      !out[item.field]
+    ) {
       out[item.field] = item.message;
     }
   }

@@ -5,10 +5,18 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { PageBackground } from "@/components/home/page-bg";
 import { Toaster } from "@/components/ui/sonner";
+import { ChatWidget } from "@/components/chat-widget";
 
-export const metadata: Metadata = { title: "HireFlow", description: "Find your next job" };
+export const metadata: Metadata = {
+  title: "HireFlow",
+  description: "Find your next job",
+};
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="relative flex min-h-screen flex-col">
@@ -17,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Navbar />
           <div className="flex-1">{children}</div>
           <Footer />
+          <ChatWidget />
           <Toaster />
         </Providers>
       </body>
