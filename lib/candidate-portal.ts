@@ -26,9 +26,9 @@ export type PortalResume = {
   createdAt: string;
 };
 
+/** The authenticated candidate's single platform-wide profile. */
 export type PortalProfile = {
   id: string;
-  organizationId: string;
   userId: string | null;
   fullName: string;
   email: string;
@@ -43,7 +43,6 @@ export type PortalProfile = {
   status: "ACTIVE" | "ARCHIVED" | "DELETED";
   createdAt: string;
   updatedAt: string;
-  organization: PortalOrganization & { status?: string };
   resumes: PortalResume[];
 };
 
