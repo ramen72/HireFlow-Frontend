@@ -29,7 +29,7 @@ import { ErrorState, Pill } from "@/components/dashboard/ui";
  */
 
 const PAGE_SIZE = 5;
-const CREDIT = "Powered by samiulScoreBlend";
+const CREDIT = "Powered by AI ranking";
 
 // ---------------------------------------------------------------------------
 // Normalised view model

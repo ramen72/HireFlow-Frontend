@@ -334,7 +334,6 @@ export function AiScoreCard({ score, applicationId, onFeedbackSubmitted, classNa
           {recommendation !== "—" && <p className="pb-0.5 text-sm font-medium">{recommendation}</p>}
           <p className="pb-0.5 text-xs text-muted-foreground">
             Scored {formatDate(score.updatedAt || score.createdAt)}
-            {score.model ? ` · ${score.model}` : ""}
           </p>
         </div>
 
