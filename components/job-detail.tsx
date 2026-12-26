@@ -44,11 +44,10 @@ export function JobDetail({ job }: { job: JobListing }) {
     }
     let active = true;
     setResumeLoading(true);
-    listMyProfiles({ limit: 100 })
+    listMyProfiles({ limit: 1 })
       .then((data) => {
         if (!active) return;
-        const profile = data.items.find((p) => p.organizationId === job.organization.id);
-        setResumes(profile?.resumes ?? []);
+        setResumes(data.items[0]?.resumes ?? []);
       })
       .catch(() => {
         if (active) setResumes([]);
@@ -59,7 +58,7 @@ export function JobDetail({ job }: { job: JobListing }) {
     return () => {
       active = false;
     };
-  }, [isCandidate, job.organization.id]);
+  }, [isCandidate]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -184,8 +183,9 @@ export function JobDetail({ job }: { job: JobListing }) {
                   </>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    No resume on file for this organization yet. Apply now and upload a resume from your{" "}
-                    <Link href="/dashboard/profile" className="underline underline-offset-2">profile</Link>.
+                    No resume on file yet. Upload one in your{" "}
+                    <Link href="/dashboard/profile" className="underline underline-offset-2">profile</Link>{" "}
+                    before applying.
                   </p>
                 )}
               </div>

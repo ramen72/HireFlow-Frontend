@@ -29,6 +29,7 @@ import { JobStatusActions } from "@/components/recruiter/job-status-actions";
 import { ApplicationsPanel } from "@/components/recruiter/applications-panel";
 import { bulkShortlist, getAiShortlist, type RankedApplicant } from "@/lib/ai-shortlist";
 import { AiShortlistBoard } from "@/components/recruiter/ai-shortlist-board";
+import { AiPipelineInsightsPanel } from "@/components/recruiter/ai-pipeline-insights-panel";
 import { AiCompare, MAX_COMPARE_CANDIDATES, type AiCompareCandidate } from "@/components/recruiter/ai-compare";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -431,6 +432,11 @@ function JobDetail() {
 
               {aiMounted && (
                 <div className={applicantsTab === "ai" ? "space-y-6" : "hidden"}>
+                  <AiPipelineInsightsPanel
+                    key={`insights-${job.id}-${boardRefreshKey}`}
+                    jobId={job.id}
+                  />
+
                   <AiShortlistBoard
                     key={`${job.id}-${boardRefreshKey}`}
                     jobId={job.id}
