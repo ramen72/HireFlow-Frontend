@@ -29,9 +29,6 @@ type Mode = "login" | "register";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Seed accounts are a local-dev shortcut and are never rendered in production builds.
-const SHOW_SEED_ACCOUNTS = process.env.NODE_ENV !== "production";
-
 const SEED_ICON: Record<BackendRole, LucideIcon> = {
   SUPER_ADMIN: ShieldCheck,
   ORGANIZATION_ADMIN: Building,
@@ -275,13 +272,10 @@ function LoginContent() {
         </Button>
       </form>
 
-      {SHOW_SEED_ACCOUNTS && mode === "login" ? (
+      {mode === "login" ? (
         <div className="mt-8 border-t pt-6">
           <div className="mb-3 flex items-center justify-between gap-2">
             <p className="text-sm font-medium">Quick sign-in</p>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Dev only
-            </span>
           </div>
           <div className="divide-y overflow-hidden rounded-xl border bg-background/50">
             {SEED_ACCOUNTS.map((account) => {
@@ -310,10 +304,6 @@ function LoginContent() {
               );
             })}
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            All seed accounts use the password{" "}
-            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">{SEED_PASSWORD}</code>
-          </p>
         </div>
       ) : null}
     </AuthLayout>

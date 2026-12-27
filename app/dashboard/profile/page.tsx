@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -13,7 +12,6 @@ import Link from "next/link";
 import { toast } from "sonner";
 import {
   AlertCircle,
-  Building2,
   Clock,
   ExternalLink,
   FileText,
@@ -41,6 +39,8 @@ import {
 } from "@/lib/candidate-portal";
 import { ErrorState, Loading, PageHeader, Pill } from "@/components/dashboard/ui";
 import { ResumeDownloadButton } from "@/components/candidate/resume-download-button";
+import { EducationSection, ExperienceSection } from "@/components/candidate/profile-sections";
+import { ParseDraftReview } from "@/components/candidate/parse-draft-review";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -233,8 +233,7 @@ function InfoTile({ icon: Icon, label, value }: { icon: typeof Mail; label: stri
 }
 
 function Profile() {
-  const [profiles, setProfiles] = useState<PortalProfile[]>([]);
-  const [selectedId, setSelectedId] = useState("");
+  const [profile, setProfile] = useState<PortalProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -248,16 +247,14 @@ function Profile() {
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [resumeError, setResumeError] = useState<string | null>(null);
+  const [parseMessage, setParseMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const data = await listMyProfiles({ limit: 100 });
-      setProfiles(data.items);
-      setSelectedId((prev) =>
-        data.items.some((profile) => profile.id === prev) ? prev : data.items[0]?.id ?? ""
-      );
+      const data = await listMyProfiles({ limit: 1 });
+      setProfile(data.items[0] ?? null);
     } catch (error) {
       setLoadError(getErrorMessage(error));
     } finally {
@@ -269,24 +266,10 @@ function Profile() {
     void load();
   }, [load]);
 
-  const profile = useMemo(
-    () => profiles.find((item) => item.id === selectedId) ?? profiles[0] ?? null,
-    [profiles, selectedId]
-  );
-
   function resetResumePicker() {
     setPendingFile(null);
     setResumeError(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
-  }
-
-  function selectProfile(id: string) {
-    if (id === profile?.id) return;
-    setSelectedId(id);
-    setEditing(false);
-    setFormError(null);
-    setErrors({});
-    resetResumePicker();
   }
 
   function startEdit() {
@@ -326,7 +309,7 @@ function Profile() {
     setFormError(null);
     try {
       const updated = await updateMyProfile(profile.id, result.payload);
-      setProfiles((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      setProfile(updated);
       setEditing(false);
       toast.success("Profile updated");
     } catch (error) {
@@ -341,6 +324,7 @@ function Profile() {
 
   function onPickResume(event: ChangeEvent<HTMLInputElement>) {
     setResumeError(null);
+    setParseMessage(null);
     const file = event.target.files?.[0] ?? null;
     if (!file) {
       setPendingFile(null);
@@ -372,16 +356,23 @@ function Profile() {
     setUploading(true);
     setResumeError(null);
     try {
-      const resume = await uploadResume(profile.id, pendingFile);
-      setProfiles((prev) =>
-        prev.map((item) =>
-          item.id === profile.id
-            ? { ...item, resumes: [resume, ...item.resumes.filter((r) => r.id !== resume.id)] }
-            : item
-        )
+      const result = await uploadResume(profile.id, pendingFile);
+      setProfile((prev) =>
+        prev && prev.id === profile.id
+          ? {
+              ...prev,
+              resumes: [result.resume, ...prev.resumes.filter((r) => r.id !== result.resume.id)],
+              parseDraft: result.parseDraft ?? prev.parseDraft,
+            }
+          : prev
       );
+      setParseMessage(result.parseMessage);
       resetResumePicker();
-      toast.success("Resume uploaded");
+      toast.success(
+        result.parseDraft
+          ? "Resume uploaded — review the suggested details below"
+          : "Resume uploaded"
+      );
     } catch (error) {
       const message = getErrorMessage(error);
       setResumeError(message);
@@ -397,7 +388,7 @@ function Profile() {
     <>
       <PageHeader
         title="Candidate profile"
-        desc="Keep your profile and resumes up to date so hiring teams see your best side."
+        desc="Keep your profile and resumes up to date. They follow you across every organization you apply to."
       >
         <Button asChild variant="outline">
           <Link href="/jobs">Browse jobs</Link>
@@ -405,7 +396,7 @@ function Profile() {
       </PageHeader>
 
       {loading ? (
-        <Loading text="Loading your profiles..." />
+        <Loading text="Loading your profile..." />
       ) : loadError ? (
         <ErrorState message={loadError} onRetry={() => void load()} />
       ) : !profile ? (
@@ -413,36 +404,17 @@ function Profile() {
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <UserRound className="h-6 w-6" />
           </div>
-          <h2 className="text-lg font-semibold">No candidate profile yet</h2>
+          <h2 className="text-lg font-semibold">We couldn&apos;t load your profile</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-            A profile is created automatically for each organization when you apply to one of its
-            jobs. Apply to a role to get started, then come back to add your headline, skills and
-            resume.
+            Your candidate profile is created with your account. Try loading it again; if this
+            keeps happening, sign out and sign back in.
           </p>
-          <Button asChild className="mt-5">
-            <Link href="/jobs">Browse open jobs</Link>
+          <Button className="mt-5" onClick={() => void load()}>
+            Try again
           </Button>
         </div>
       ) : (
         <div className="space-y-6">
-          {profiles.length > 1 ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-sm text-muted-foreground">Organization</span>
-              {profiles.map((item) => (
-                <Button
-                  key={item.id}
-                  type="button"
-                  size="sm"
-                  variant={item.id === profile.id ? "default" : "outline"}
-                  onClick={() => selectProfile(item.id)}
-                  disabled={saving || uploading}
-                >
-                  <Building2 className="h-3.5 w-3.5" /> {item.organization.name}
-                </Button>
-              ))}
-            </div>
-          ) : null}
-
           <Card>
             <CardContent className="p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -459,8 +431,8 @@ function Profile() {
                       <p className="mt-0.5 text-sm text-muted-foreground">{profile.headline}</p>
                     ) : null}
                     <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Building2 className="h-3.5 w-3.5" />
-                      {profile.organization.name}
+                      <UserRound className="h-3.5 w-3.5" />
+                      One profile for every application you submit
                     </p>
                   </div>
                 </div>
@@ -707,13 +679,39 @@ function Profile() {
             </CardContent>
           </Card>
 
+          {profile.parseDraft ? (
+            <ParseDraftReview
+              key={profile.parseDraft.id}
+              profile={profile}
+              draft={profile.parseDraft}
+              onResolved={setProfile}
+            />
+          ) : null}
+
+          <ExperienceSection
+            profileId={profile.id}
+            items={profile.experiences}
+            onChange={(experiences) =>
+              setProfile((prev) => (prev ? { ...prev, experiences } : prev))
+            }
+          />
+
+          <EducationSection
+            profileId={profile.id}
+            items={profile.education}
+            onChange={(education) =>
+              setProfile((prev) => (prev ? { ...prev, education } : prev))
+            }
+          />
+
           <Card>
             <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
               <div>
                 <CardTitle className="text-lg">Resumes</CardTitle>
                 <CardDescription>
-                  PDF, DOC or DOCX · up to 5 MB. Recruiters in this organization can download the
-                  resume attached to your application.
+                  PDF, DOC or DOCX · up to 5 MB. After upload we suggest profile details you can
+                  review before applying. Recruiters can only access the resumes you attach to
+                  their applications, or ones their team uploads.
                 </CardDescription>
               </div>
               <input
@@ -781,6 +779,16 @@ function Profile() {
                 </p>
               ) : null}
 
+              {parseMessage ? (
+                <p
+                  role="status"
+                  className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  {parseMessage}
+                </p>
+              ) : null}
+
               {profile.resumes.length === 0 ? (
                 <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                   No resumes uploaded yet. Upload one so recruiters can review it with your
@@ -811,8 +819,8 @@ function Profile() {
               )}
 
               <p className="text-xs text-muted-foreground">
-                Applying to a job attaches your most recent resume automatically unless you pick
-                another one.
+                When you apply, you choose which resume to attach; your most recent one is used by
+                default.
               </p>
             </CardContent>
           </Card>

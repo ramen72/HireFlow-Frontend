@@ -1,15 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Briefcase, ExternalLink, FileText, Mail, MapPin, Phone, Star } from "lucide-react";
+import { ArrowLeft, Briefcase, CalendarPlus, ExternalLink, FileText, GraduationCap, Mail, MapPin, Phone, Star } from "lucide-react";
 import { RequireRole } from "@/components/require-role";
 import { useUser } from "@/lib/auth";
 import { useActiveOrganization } from "@/lib/organizations";
 import { getErrorMessage } from "@/lib/http";
 import { formatBytes } from "@/lib/files";
-import { formatDate, formatDateTime } from "@/lib/candidate-portal";
+import { formatDate, formatDateTime, formatMonthRange } from "@/lib/candidate-portal";
 import {
   APPLICATION_STATUS_LABEL,
   applicationStatusLabel,
@@ -19,9 +19,20 @@ import {
   type RecruiterApplicationDetail,
   type RecruiterApplication,
 } from "@/lib/recruiter";
+import {
+  CANDIDATE_RESPONSE_LABEL,
+  INTERVIEW_STATUS_LABEL,
+  canManageInterviews,
+} from "@/lib/interviews";
 import { Empty, ErrorState, Loading, PageHeader, Pill } from "@/components/dashboard/ui";
+import { getApplicationAiScore, type AiScore } from "@/lib/ai-shortlist";
+import { AiScoreBadge } from "@/components/recruiter/ai-score-badge";
+import { AiScoreCard } from "@/components/recruiter/ai-score-card";
+import { AiCandidateSummaryCard } from "@/components/recruiter/ai-candidate-summary-card";
 import { StageControls } from "@/components/recruiter/stage-controls";
+import { InterviewForm } from "@/components/recruiter/interview-form";
 import { RecruiterResumeButton } from "@/components/recruiter/recruiter-resume-button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const INTERVIEW_MODE_LABEL: Record<string, string> = {
@@ -69,6 +80,13 @@ function ApplicationDetail() {
   const [app, setApp] = useState<RecruiterApplicationDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showSchedule, setShowSchedule] = useState(false);
+  // AI score loads independently so a slow/failed AI request never blocks
+  // the applicant profile; `null` score (404) means "not scored yet".
+  const [aiScore, setAiScore] = useState<AiScore | null>(null);
+  const [aiScoreState, setAiScoreState] = useState<"loading" | "ready" | "error">("loading");
+  const [aiScoreError, setAiScoreError] = useState<string | null>(null);
+  const aiScoreRequest = useRef(0);
 
   const activeOrgId = org.active?.id ?? null;
 
@@ -90,10 +108,33 @@ function ApplicationDetail() {
     void load();
   }, [load]);
 
+  const loadAiScore = useCallback(async () => {
+    if (!id || !activeOrgId) return;
+    const request = ++aiScoreRequest.current;
+    setAiScoreState("loading");
+    setAiScoreError(null);
+    try {
+      const score = await getApplicationAiScore(id);
+      if (aiScoreRequest.current !== request) return;
+      setAiScore(score);
+      setAiScoreState("ready");
+    } catch (err) {
+      if (aiScoreRequest.current !== request) return;
+      setAiScore(null);
+      setAiScoreError(getErrorMessage(err));
+      setAiScoreState("error");
+    }
+  }, [id, activeOrgId]);
+
+  useEffect(() => {
+    void loadAiScore();
+  }, [loadAiScore]);
+
   const backendRole = user?.backendRole ?? "CANDIDATE";
   const canManageStages = ["ORGANIZATION_ADMIN", "SUPER_ADMIN", "RECRUITER", "HR", "HIRING_MANAGER"].includes(
     backendRole
   );
+  const canScheduleInterview = canManageInterviews(backendRole);
 
   const backLink = (
     <Link
@@ -146,9 +187,16 @@ function ApplicationDetail() {
   }
 
   const candidate = app.candidate;
-  const pendingReschedule = app.interviews
-    .flatMap((interview) => interview.rescheduleRequests)
-    .find((request) => request.status === "PENDING");
+  const experiences = candidate.experiences ?? [];
+  const education = candidate.education ?? [];
+  const pendingInterview = app.interviews.find((interview) =>
+    interview.rescheduleRequests.some((request) => request.status === "PENDING")
+  );
+  const pendingReschedule = pendingInterview?.rescheduleRequests.find(
+    (request) => request.status === "PENDING"
+  );
+  const terminalStage = ["HIRED", "REJECTED", "WITHDRAWN"].includes(app.status);
+  const canScheduleForApplication = canScheduleInterview && !terminalStage;
 
   return (
     <>
@@ -159,6 +207,7 @@ function ApplicationDetail() {
       >
         <div className="flex flex-wrap items-center gap-2">
           <Pill text={applicationStatusLabel(app.status)} />
+          {aiScoreState === "ready" && <AiScoreBadge score={aiScore} />}
           {app.resume && <RecruiterResumeButton candidateId={candidate.id} resume={app.resume} label="Download resume" />}
         </div>
       </PageHeader>
@@ -185,6 +234,19 @@ function ApplicationDetail() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {aiScoreState === "loading" ? (
+            <Loading text="Loading AI match score..." />
+          ) : aiScoreState === "error" ? (
+            <ErrorState
+              message={`AI match score unavailable: ${aiScoreError ?? "unknown error"}`}
+              onRetry={() => void loadAiScore()}
+            />
+          ) : (
+            <AiScoreCard score={aiScore} applicationId={app.id} />
+          )}
+
+          {canManageStages ? <AiCandidateSummaryCard applicationId={app.id} /> : null}
+
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Application timeline</CardTitle>
@@ -242,30 +304,147 @@ function ApplicationDetail() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Interviews</CardTitle>
-              <CardDescription>Scheduled interviews for this application.</CardDescription>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Briefcase className="h-4 w-4 text-muted-foreground" /> Work experience
+              </CardTitle>
+              <CardDescription>Roles listed on the candidate&apos;s profile.</CardDescription>
             </CardHeader>
             <CardContent>
-              {pendingReschedule ? (
+              {experiences.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No work experience listed.</p>
+              ) : (
+                <ul className="space-y-4">
+                  {experiences.map((item) => {
+                    const range = formatMonthRange(item.startDate, item.endDate, item.isCurrent);
+                    return (
+                      <li key={item.id} className="border-l-2 border-muted pl-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                          <p className="text-sm font-medium">{item.title}</p>
+                          {range ? <p className="text-xs text-muted-foreground">{range}</p> : null}
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {[item.company, item.location].filter(Boolean).join(" · ")}
+                        </p>
+                        {item.description ? (
+                          <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                            {item.description}
+                          </p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <GraduationCap className="h-4 w-4 text-muted-foreground" /> Education
+              </CardTitle>
+              <CardDescription>Degrees and programs listed on the candidate&apos;s profile.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {education.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No education listed.</p>
+              ) : (
+                <ul className="space-y-4">
+                  {education.map((item) => {
+                    const range = formatMonthRange(item.startDate, item.endDate, false);
+                    const subtitle = [item.degree, item.fieldOfStudy].filter(Boolean).join(", ");
+                    return (
+                      <li key={item.id} className="border-l-2 border-muted pl-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                          <p className="text-sm font-medium">{item.institution}</p>
+                          {range ? <p className="text-xs text-muted-foreground">{range}</p> : null}
+                        </div>
+                        {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
+                        {item.description ? (
+                          <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                            {item.description}
+                          </p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <CardTitle className="text-base">Interviews</CardTitle>
+                  <CardDescription>
+                    Schedule interviews with the panel and manage reschedules and scorecards.
+                  </CardDescription>
+                </div>
+                {canScheduleForApplication && !showSchedule ? (
+                  <Button type="button" size="sm" onClick={() => setShowSchedule(true)}>
+                    <CalendarPlus className="h-3.5 w-3.5" /> Schedule interview
+                  </Button>
+                ) : null}
+              </div>
+            </CardHeader>
+            <CardContent>
+              {showSchedule ? (
+                <div className="mb-4 rounded-lg border bg-muted/20 p-4">
+                  <p className="mb-3 text-sm font-medium">Schedule a new interview</p>
+                  <InterviewForm
+                    applicationId={app.id}
+                    onSaved={() => {
+                      setShowSchedule(false);
+                      void load();
+                    }}
+                    onCancel={() => setShowSchedule(false)}
+                  />
+                </div>
+              ) : null}
+              {pendingReschedule && pendingInterview ? (
                 <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
-                  <p className="font-medium">Candidate requested a reschedule</p>
-                  <p className="mt-0.5 text-muted-foreground">
-                    Proposed {formatDateTime(pendingReschedule.proposedAt)}
-                    {pendingReschedule.reason ? ` — ${pendingReschedule.reason}` : ""}
-                  </p>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="font-medium">Candidate requested a reschedule</p>
+                      <p className="mt-0.5 text-muted-foreground">
+                        Proposed {formatDateTime(pendingReschedule.proposedAt)}
+                        {pendingReschedule.reason ? ` — ${pendingReschedule.reason}` : ""}
+                      </p>
+                    </div>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/recruiter/interviews/${pendingInterview.id}`}>Review reschedule</Link>
+                    </Button>
+                  </div>
                 </div>
               ) : null}
               {app.interviews.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No interviews scheduled yet.</p>
+                <p className="text-sm text-muted-foreground">
+                  No interviews scheduled yet.
+                  {canScheduleForApplication ? " Use “Schedule interview” to book a time." : ""}
+                </p>
               ) : (
                 <ul className="space-y-3">
                   {app.interviews.map((interview) => (
                     <li key={interview.id} className="rounded-lg border p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-medium">{interview.title}</p>
+                        <Link
+                          href={`/recruiter/interviews/${interview.id}`}
+                          className="font-medium hover:underline"
+                        >
+                          {interview.title}
+                        </Link>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <Pill text={titleCase(interview.status)} />
-                          <Pill text={titleCase(interview.candidateResponse)} />
+                          <Pill text={INTERVIEW_STATUS_LABEL[interview.status] ?? titleCase(interview.status)} />
+                          {interview.status === "SCHEDULED" ? (
+                            <Pill
+                              text={
+                                CANDIDATE_RESPONSE_LABEL[interview.candidateResponse] ??
+                                titleCase(interview.candidateResponse)
+                              }
+                            />
+                          ) : null}
                         </div>
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">
@@ -277,6 +456,11 @@ function ApplicationDetail() {
                           Panel: {interview.panelists.map((panelist) => panelist.user.name).join(", ")}
                         </p>
                       ) : null}
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        <Button asChild size="sm" variant="outline">
+                          <Link href={`/recruiter/interviews/${interview.id}`}>Open interview</Link>
+                        </Button>
+                      </div>
                     </li>
                   ))}
                 </ul>

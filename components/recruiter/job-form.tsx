@@ -15,6 +15,7 @@ import {
   createJob,
   jobAction,
   updateJob,
+  type JobInput,
   type RecruiterJob,
 } from "@/lib/recruiter";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,9 @@ type FormState = {
   responsibilities: string;
   requirements: string;
   qualifications: string;
+  /** Comma-separated in the form; sent to the API as string arrays. */
+  requiredSkills: string;
+  preferredSkills: string;
 };
 
 function toLocalInput(iso: string | null | undefined): string {
@@ -90,11 +94,27 @@ function initialValues(job?: RecruiterJob): FormState {
     responsibilities: job?.responsibilities ?? "",
     requirements: job?.requirements ?? "",
     qualifications: job?.qualifications ?? "",
+    requiredSkills: (job?.requiredSkills ?? []).join(", "),
+    preferredSkills: (job?.preferredSkills ?? []).join(", "),
   };
 }
 
-function buildPayload(values: FormState, mode: "create" | "edit"): Record<string, unknown> {
-  const payload: Record<string, unknown> = {
+/** "React, Node.js, react" -> ["React", "Node.js"] (trimmed, de-duplicated). */
+function parseSkills(value: string): string[] {
+  const seen = new Set<string>();
+  return value
+    .split(",")
+    .map((skill) => skill.trim())
+    .filter((skill) => {
+      const key = skill.toLowerCase();
+      if (!skill || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+function buildPayload(values: FormState, mode: "create" | "edit"): JobInput {
+  const payload: JobInput = {
     title: values.title.trim(),
     employmentType: values.employmentType,
     workplaceType: values.workplaceType,
@@ -104,6 +124,9 @@ function buildPayload(values: FormState, mode: "create" | "edit"): Record<string
     salaryCurrency: (values.salaryCurrency.trim() || "USD").toUpperCase(),
     salaryPeriod: values.salaryPeriod || "YEAR",
     isSalaryDisclosed: values.isSalaryDisclosed,
+    // Always sent (even empty) so editing can clear previously saved skills.
+    requiredSkills: parseSkills(values.requiredSkills),
+    preferredSkills: parseSkills(values.preferredSkills),
   };
 
   for (const key of ["description", "responsibilities", "requirements", "qualifications"] as const) {
@@ -513,6 +536,43 @@ export function JobForm({
               onChange={(event) => set("qualifications", event.target.value)}
               maxLength={10000}
               placeholder="Nice-to-have qualifications or certifications."
+            />
+          </Field>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Skills</CardTitle>
+          <CardDescription>
+            Used by AI shortlisting to match applicants to this role. Separate skills with commas.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Required skills"
+            htmlFor="job-requiredSkills"
+            error={errors.requiredSkills}
+            hint="Must-have skills, e.g. React, TypeScript, PostgreSQL"
+          >
+            <Input
+              id="job-requiredSkills"
+              value={values.requiredSkills}
+              onChange={(event) => set("requiredSkills", event.target.value)}
+              placeholder="React, TypeScript, PostgreSQL"
+            />
+          </Field>
+          <Field
+            label="Preferred skills"
+            htmlFor="job-preferredSkills"
+            error={errors.preferredSkills}
+            hint="Nice-to-have skills, e.g. Docker, GraphQL"
+          >
+            <Input
+              id="job-preferredSkills"
+              value={values.preferredSkills}
+              onChange={(event) => set("preferredSkills", event.target.value)}
+              placeholder="Docker, GraphQL"
             />
           </Field>
         </CardContent>
