@@ -1,0 +1,28 @@
+
+name: Sync to deployment repository
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push to deployment repository
+        env:
+          HIREFLOW_FRONTEND_GITHUB_DEPLOY_TOKEN: ${{ secrets.HIREFLOW_FRONTEND_GITHUB_DEPLOY_TOKEN }}
+        run: |
+          git remote add deploy \
+            https://x-access-token:${HIREFLOW_FRONTEND_GITHUB_DEPLOY_TOKEN}@github.com/shantoopaul/HireFlow-Frontend.git
+
+          git push --force deploy HEAD:refs/heads/main
