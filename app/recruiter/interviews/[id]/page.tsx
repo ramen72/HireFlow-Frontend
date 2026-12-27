@@ -31,6 +31,7 @@ import { InterviewStatusActions } from "@/components/recruiter/interview-status-
 import { RescheduleRequests } from "@/components/recruiter/reschedule-requests";
 import { ScorecardForm } from "@/components/recruiter/scorecard-form";
 import { InterviewEvaluationSummary } from "@/components/recruiter/interview-evaluation-summary";
+import { AiInterviewKitCard } from "@/components/recruiter/ai-interview-kit-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -287,6 +288,8 @@ function InterviewDetail() {
               </dl>
             </CardContent>
           </Card>
+
+          {canManage ? <AiInterviewKitCard interviewId={interview.id} /> : null}
 
           <Card>
             <CardHeader>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Briefcase, CalendarPlus, ExternalLink, FileText, GraduationCap, Mail, MapPin, Phone, Star } from "lucide-react";
@@ -25,6 +25,10 @@ import {
   canManageInterviews,
 } from "@/lib/interviews";
 import { Empty, ErrorState, Loading, PageHeader, Pill } from "@/components/dashboard/ui";
+import { getApplicationAiScore, type AiScore } from "@/lib/ai-shortlist";
+import { AiScoreBadge } from "@/components/recruiter/ai-score-badge";
+import { AiScoreCard } from "@/components/recruiter/ai-score-card";
+import { AiCandidateSummaryCard } from "@/components/recruiter/ai-candidate-summary-card";
 import { StageControls } from "@/components/recruiter/stage-controls";
 import { InterviewForm } from "@/components/recruiter/interview-form";
 import { RecruiterResumeButton } from "@/components/recruiter/recruiter-resume-button";
@@ -77,6 +81,12 @@ function ApplicationDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showSchedule, setShowSchedule] = useState(false);
+  // AI score loads independently so a slow/failed AI request never blocks
+  // the applicant profile; `null` score (404) means "not scored yet".
+  const [aiScore, setAiScore] = useState<AiScore | null>(null);
+  const [aiScoreState, setAiScoreState] = useState<"loading" | "ready" | "error">("loading");
+  const [aiScoreError, setAiScoreError] = useState<string | null>(null);
+  const aiScoreRequest = useRef(0);
 
   const activeOrgId = org.active?.id ?? null;
 
@@ -97,6 +107,28 @@ function ApplicationDetail() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const loadAiScore = useCallback(async () => {
+    if (!id || !activeOrgId) return;
+    const request = ++aiScoreRequest.current;
+    setAiScoreState("loading");
+    setAiScoreError(null);
+    try {
+      const score = await getApplicationAiScore(id);
+      if (aiScoreRequest.current !== request) return;
+      setAiScore(score);
+      setAiScoreState("ready");
+    } catch (err) {
+      if (aiScoreRequest.current !== request) return;
+      setAiScore(null);
+      setAiScoreError(getErrorMessage(err));
+      setAiScoreState("error");
+    }
+  }, [id, activeOrgId]);
+
+  useEffect(() => {
+    void loadAiScore();
+  }, [loadAiScore]);
 
   const backendRole = user?.backendRole ?? "CANDIDATE";
   const canManageStages = ["ORGANIZATION_ADMIN", "SUPER_ADMIN", "RECRUITER", "HR", "HIRING_MANAGER"].includes(
@@ -175,6 +207,7 @@ function ApplicationDetail() {
       >
         <div className="flex flex-wrap items-center gap-2">
           <Pill text={applicationStatusLabel(app.status)} />
+          {aiScoreState === "ready" && <AiScoreBadge score={aiScore} />}
           {app.resume && <RecruiterResumeButton candidateId={candidate.id} resume={app.resume} label="Download resume" />}
         </div>
       </PageHeader>
@@ -201,6 +234,19 @@ function ApplicationDetail() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {aiScoreState === "loading" ? (
+            <Loading text="Loading AI match score..." />
+          ) : aiScoreState === "error" ? (
+            <ErrorState
+              message={`AI match score unavailable: ${aiScoreError ?? "unknown error"}`}
+              onRetry={() => void loadAiScore()}
+            />
+          ) : (
+            <AiScoreCard score={aiScore} applicationId={app.id} />
+          )}
+
+          {canManageStages ? <AiCandidateSummaryCard applicationId={app.id} /> : null}
+
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Application timeline</CardTitle>
